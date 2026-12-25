@@ -1,0 +1,123 @@
+{
+  "info": {
+    "_postman_id": "findit-day3-collection",
+    "name": "FindIt - Day 3 API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000" },
+    { "key": "itemId", "value": "replace-with-item-uuid" },
+    { "key": "matchId", "value": "replace-with-match-uuid" },
+    { "key": "claimId", "value": "replace-with-claim-uuid" }
+  ],
+  "item": [
+    {
+      "name": "List My Matches",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/matches",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "matches"]
+        }
+      }
+    },
+    {
+      "name": "List Matches For Item",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/items/{{itemId}}/matches",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "items", "{{itemId}}", "matches"]
+        }
+      }
+    },
+    {
+      "name": "Dismiss Match",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"dismissed\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/matches/{{matchId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "matches", "{{matchId}}"]
+        }
+      }
+    },
+    {
+      "name": "Create Claim",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"answer\": \"Blue star sticker on the cap\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/items/{{itemId}}/claims",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "items", "{{itemId}}", "claims"]
+        }
+      }
+    },
+    {
+      "name": "List Claims For Item (Finder)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/items/{{itemId}}/claims",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "items", "{{itemId}}", "claims"]
+        }
+      }
+    },
+    {
+      "name": "List My Claims (Claimant)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/claims/mine",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "claims", "mine"]
+        }
+      }
+    },
+    {
+      "name": "Review Claim (Approve / Reject)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"approved\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/api/claims/{{claimId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "claims", "{{claimId}}"]
+        }
+      }
+    },
+    {
+      "name": "Resolve Claimed Item",
+      "request": {
+        "method": "PATCH",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/items/{{itemId}}/resolve",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "items", "{{itemId}}", "resolve"]
+        }
+      }
+    }
+  ]
+}

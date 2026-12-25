@@ -1,0 +1,108 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { describe, expect, it, vi } from 'vitest';
+import { ToastProvider } from '../components/ToastProvider.jsx';
+import { PostItemPage } from '../pages/PostItemPage.jsx';
+
+function mockJsonResponse(status, body) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: () => 'application/json' },
+    json: async () => body,
+  };
+}
+
+function renderPostPage() {
+  return render(
+    <ToastProvider>
+      <MemoryRouter initialEntries={['/post']}>
+        <Routes>
+          <Route path="/post" element={<PostItemPage />} />
+          <Route path="/items/:id" element={<div>Item Detail Destination</div>} />
+        </Routes>
+      </MemoryRouter>
+    </ToastProvider>
+  );
+}
+
+describe('PostItemPage', () => {
+  it('requires verificationQuestion when Found is selected and blocks submit when blank', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    const user = userEvent.setup();
+    renderPostPage();
+
+    await user.click(screen.getByRole('button', { name: /^found$/i }));
+    await user.type(screen.getByLabelText(/title/i), 'Found Black Wallet');
+    await user.type(screen.getByLabelText(/location/i), 'Main Gate');
+    await user.type(
+      screen.getByLabelText(/description/i),
+      'Black leather wallet found on security bench'
+    );
+
+    await user.click(screen.getByRole('button', { name: /post item/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/verification question is required for found items/i)
+      ).toBeInTheDocument();
+    });
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('allows posting a Lost item without verificationQuestion', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      mockJsonResponse(201, {
+        item: {
+          id: 'new-item-123',
+          type: 'lost',
+          title: 'Lost Keys',
+        },
+      })
+    );
+    const user = userEvent.setup();
+    renderPostPage();
+
+    expect(screen.queryByLabelText(/verification question/i)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/title/i), 'Lost Keys');
+    await user.type(screen.getByLabelText(/location/i), 'Campus Cafe');
+    await user.type(
+      screen.getByLabelText(/description/i),
+      'Silver keyring with three brass keys'
+    );
+    await user.click(screen.getByRole('button', { name: /post item/i }));
+
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Item Detail Destination')).toBeInTheDocument();
+    });
+  });
+
+  it('rejects non-image MIME types and files over 5 MB before calling the API', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    renderPostPage();
+
+    const fileInput = screen.getByLabelText(/photo \(optional\)/i);
+
+    const textFile = new File(['hello'], 'notes.txt', { type: 'text/plain' });
+    fireEvent.change(fileInput, { target: { files: [textFile] } });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(/only jpeg, png, and webp images are allowed/i)
+      ).toBeInTheDocument();
+    });
+
+    const largeBytes = new Uint8Array(5 * 1024 * 1024 + 10);
+    const largeImage = new File([largeBytes], 'huge.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [largeImage] } });
+
+    await waitFor(() => {
+      expect(screen.getByText(/image must be 5 mb or smaller/i)).toBeInTheDocument();
+    });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

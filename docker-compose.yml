@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: findit-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: findit
+      POSTGRES_PASSWORD: findit_dev_password
+      POSTGRES_DB: findit_dev
+    ports:
+      - "5433:5432"
+    volumes:
+      - findit_pgdata:/var/lib/postgresql/data
+      - ./docker/init-databases.sql:/docker-entrypoint-initdb.d/init-databases.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U findit -d findit_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  findit_pgdata:

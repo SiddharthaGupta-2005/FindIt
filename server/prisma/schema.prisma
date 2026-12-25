@@ -1,0 +1,109 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgvector(map: "vector"), pgcrypto]
+}
+
+enum ItemType {
+  lost
+  found
+}
+
+enum ItemStatus {
+  open
+  claimed
+  resolved
+  archived
+}
+
+enum MatchStatus {
+  suggested
+  dismissed
+  confirmed
+}
+
+enum ClaimStatus {
+  pending
+  approved
+  rejected
+}
+
+model User {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  googleSub String   @unique @map("google_sub")
+  email     String   @unique
+  name      String
+  avatarUrl String?  @map("avatar_url")
+  role      String   @default("student")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  items  Item[]
+  claims Claim[]
+
+  @@map("users")
+}
+
+model Item {
+  id                   String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId               String                      @map("user_id") @db.Uuid
+  type                 ItemType
+  title                String
+  description          String
+  category             String
+  location             String
+  imageUrl             String?                     @map("image_url")
+  imagePublicId        String?                     @map("image_public_id")
+  verificationQuestion String?                     @map("verification_question")
+  status               ItemStatus                  @default(open)
+  embedding            Unsupported("vector(512)")?
+  createdAt            DateTime                    @default(now()) @map("created_at")
+  updatedAt            DateTime                    @updatedAt @map("updated_at")
+
+  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lostMatches  Match[] @relation("LostItemMatches")
+  foundMatches Match[] @relation("FoundItemMatches")
+  claims       Claim[]
+
+  @@index([type, status])
+  @@index([userId])
+  @@map("items")
+}
+
+model Match {
+  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lostItemId      String      @map("lost_item_id") @db.Uuid
+  foundItemId     String      @map("found_item_id") @db.Uuid
+  similarityScore Float       @map("similarity_score")
+  status          MatchStatus @default(suggested)
+  notifiedAt      DateTime?   @map("notified_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+
+  lostItem  Item @relation("LostItemMatches", fields: [lostItemId], references: [id], onDelete: Cascade)
+  foundItem Item @relation("FoundItemMatches", fields: [foundItemId], references: [id], onDelete: Cascade)
+
+  @@unique([lostItemId, foundItemId])
+  @@map("matches")
+}
+
+model Claim {
+  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itemId     String      @map("item_id") @db.Uuid
+  claimantId String      @map("claimant_id") @db.Uuid
+  answer     String
+  status     ClaimStatus @default(pending)
+  createdAt  DateTime    @default(now()) @map("created_at")
+  reviewedAt DateTime?   @map("reviewed_at")
+
+  item     Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  claimant User @relation(fields: [claimantId], references: [id], onDelete: Cascade)
+
+  @@index([itemId])
+  @@index([claimantId])
+  @@map("claims")
+}
