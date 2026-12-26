@@ -46,7 +46,7 @@ const SAMPLE_ITEMS = [
 ];
 
 describe('FeedPage', () => {
-  it('renders items and filters by Lost and Found', async () => {
+  it('renders only Lost and Found filters and switches between them', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
       const target = String(url);
       if (target.includes('type=found')) {
@@ -55,15 +55,9 @@ describe('FeedPage', () => {
           pagination: { page: 1, limit: 12, total: 1, totalPages: 1 },
         });
       }
-      if (target.includes('type=lost')) {
-        return mockJsonResponse(200, {
-          items: [SAMPLE_ITEMS[0]],
-          pagination: { page: 1, limit: 12, total: 1, totalPages: 1 },
-        });
-      }
       return mockJsonResponse(200, {
-        items: SAMPLE_ITEMS,
-        pagination: { page: 1, limit: 12, total: 2, totalPages: 1 },
+        items: [SAMPLE_ITEMS[0]],
+        pagination: { page: 1, limit: 12, total: 1, totalPages: 1 },
       });
     });
 
@@ -74,12 +68,12 @@ describe('FeedPage', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => {
-      expect(screen.getByText('Silver MacBook Charger')).toBeInTheDocument();
-      expect(screen.getByText('Blue Insulated Bottle')).toBeInTheDocument();
-    });
+    expect(screen.queryByRole('button', { name: /^all$/i })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^lost$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
 
-    await user.click(screen.getByRole('button', { name: /^lost$/i }));
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
         expect.stringContaining('type=lost'),
@@ -97,6 +91,12 @@ describe('FeedPage', () => {
       );
       expect(screen.getByText('Blue Insulated Bottle')).toBeInTheDocument();
       expect(screen.queryByText('Silver MacBook Charger')).not.toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^lost$/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Silver MacBook Charger')).toBeInTheDocument();
+      expect(screen.queryByText('Blue Insulated Bottle')).not.toBeInTheDocument();
     });
   });
 

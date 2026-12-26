@@ -3,7 +3,6 @@ import { Search, X } from 'lucide-react';
 import { CATEGORIES } from '../lib/constants.js';
 
 const TYPE_OPTIONS = [
-  { value: '', label: 'All' },
   { value: 'lost', label: 'Lost' },
   { value: 'found', label: 'Found' },
 ];
@@ -41,7 +40,7 @@ export function FilterBar({ type, category, status, q, onChange }) {
           const active = type === option.value;
           return (
             <button
-              key={option.value || 'all'}
+              key={option.value}
               type="button"
               aria-pressed={active}
               onClick={() => onChange({ type: option.value, page: 1 })}

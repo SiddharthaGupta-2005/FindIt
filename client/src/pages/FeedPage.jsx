@@ -19,7 +19,8 @@ export function FeedPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const type = searchParams.get('type') || '';
+  const rawType = searchParams.get('type');
+  const type = rawType === 'found' ? 'found' : 'lost';
   const category = searchParams.get('category') || '';
   const status = searchParams.get('status') || 'open';
   const q = searchParams.get('q') || '';
@@ -34,6 +35,7 @@ export function FeedPage() {
           value === null ||
           String(value).trim() === '' ||
           (key === 'page' && Number(value) === 1) ||
+          (key === 'type' && value === 'lost') ||
           (key === 'status' && value === 'open')
         ) {
           next.delete(key);
@@ -54,7 +56,7 @@ export function FeedPage() {
     itemsApi
       .list(
         {
-          type: type || undefined,
+          type,
           category: category || undefined,
           status,
           q: q || undefined,
