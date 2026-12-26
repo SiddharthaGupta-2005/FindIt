@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../components/ToastProvider.jsx';
+import { AuthProvider } from '../context/AuthContext.jsx';
+import { ItemDetailPage } from '../pages/ItemDetailPage.jsx';
 import { PostItemPage } from '../pages/PostItemPage.jsx';
 
 function mockJsonResponse(status, body) {
@@ -104,5 +106,75 @@ describe('PostItemPage', () => {
     });
 
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it('pre-selects Found, category, and location from query params', () => {
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/post?type=found&category=bottle&location=Library']}>
+          <Routes>
+            <Route path="/post" element={<PostItemPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    expect(screen.getByRole('button', { name: /^found$/i })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
+    expect(screen.getByLabelText(/category/i)).toHaveValue('bottle');
+    expect(screen.getByLabelText(/location/i)).toHaveValue('Library');
+    expect(screen.getByLabelText(/verification question/i)).toBeInTheDocument();
+  });
+});
+
+describe('ItemDetailPage lost-item I found this action', () => {
+  it('renders I found this link to /post?type=found with pre-filled category and location', async () => {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const target = String(url);
+      if (target.includes('/api/auth/me')) {
+        return mockJsonResponse(401, { error: 'Authentication required' });
+      }
+      if (target.includes('/api/items/lost-123')) {
+        return mockJsonResponse(200, {
+          item: {
+            id: 'lost-123',
+            userId: 'owner-1',
+            type: 'lost',
+            status: 'open',
+            title: 'Black Earphone',
+            description: 'Black wired USB-C earphones',
+            category: 'electronics',
+            location: 'Campus 25, B Block',
+            imageUrl: null,
+            createdAt: '2026-12-26T10:00:00.000Z',
+            user: { id: 'owner-1', name: 'Siddhartha', avatarUrl: null },
+          },
+        });
+      }
+      return mockJsonResponse(404, { error: 'Not found' });
+    });
+
+    render(
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/items/lost-123']}>
+            <Routes>
+              <Route path="/items/:id" element={<ItemDetailPage />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
+    );
+
+    await waitFor(() => {
+      const cta = screen.getByRole('link', { name: /i found this/i });
+      expect(cta).toBeInTheDocument();
+      expect(cta).toHaveAttribute(
+        'href',
+        '/post?type=found&category=electronics&location=Campus+25%2C+B+Block'
+      );
+    });
   });
 });

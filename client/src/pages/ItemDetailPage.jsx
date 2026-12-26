@@ -353,6 +353,28 @@ export function ItemDetailPage() {
                 </Link>
               </div>
             )
+          ) : item.type === 'lost' ? (
+            <div className="bg-white border border-neutral-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h2 className="text-[1.125rem] font-semibold text-neutral-900">
+                  Found this item?
+                </h2>
+                <p className="text-[0.875rem] text-neutral-600 mt-1">
+                  Post a Found report with a verification question so AI matching pairs it with
+                  this owner automatically.
+                </p>
+              </div>
+              <Link
+                to={`/post?${new URLSearchParams({
+                  type: 'found',
+                  ...(item.category ? { category: item.category } : {}),
+                  ...(item.location ? { location: item.location } : {}),
+                }).toString()}`}
+                className="inline-flex items-center justify-center bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors whitespace-nowrap"
+              >
+                I found this
+              </Link>
+            </div>
           ) : null}
         </div>
       )}

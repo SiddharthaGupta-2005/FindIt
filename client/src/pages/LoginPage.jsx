@@ -17,7 +17,8 @@ export function LoginPage() {
 
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
   const isMissingClientId = !clientId || clientId === PLACEHOLDER_CLIENT_ID;
-  const redirectTarget = location.state?.from?.pathname || '/dashboard';
+  const from = location.state?.from;
+  const redirectTarget = from ? `${from.pathname}${from.search || ''}` : '/dashboard';
 
   if (!loading && user) {
     return <Navigate to={redirectTarget} replace />;

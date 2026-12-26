@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AlertCircle, ImagePlus, Loader2, Trash2 } from 'lucide-react';
 import { itemsApi } from '../lib/api.js';
 import {
@@ -11,13 +11,24 @@ import { useToast } from '../components/ToastProvider.jsx';
 
 export function PostItemPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const toast = useToast();
   const fileInputRef = useRef(null);
 
-  const [type, setType] = useState('lost');
+  const paramType = searchParams.get('type');
+  const paramCategory = searchParams.get('category');
+  const paramLocation = searchParams.get('location');
+
+  const initialType = paramType === 'found' ? 'found' : 'lost';
+  const initialCategory = CATEGORIES.some((c) => c.value === paramCategory)
+    ? paramCategory
+    : 'electronics';
+  const initialLocation = paramLocation || '';
+
+  const [type, setType] = useState(initialType);
   const [title, setTitle] = useState('');
-  const [category, setCategory] = useState('electronics');
-  const [location, setLocation] = useState('');
+  const [category, setCategory] = useState(initialCategory);
+  const [location, setLocation] = useState(initialLocation);
   const [description, setDescription] = useState('');
   const [verificationQuestion, setVerificationQuestion] = useState('');
   const [imageFile, setImageFile] = useState(null);
