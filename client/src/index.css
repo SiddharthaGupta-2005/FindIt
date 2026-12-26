@@ -15,6 +15,143 @@
   --text-sm: 0.8125rem;
 }
 
+html.dark {
+  color-scheme: dark;
+  --bg-canvas: #0b0d11;
+  --bg-surface: #14171d;
+  --ink-primary: #f1f3f5;
+  --ink-muted: #9aa2af;
+  --border-subtle: #262b35;
+  --accent: #4d7cfe;
+  --accent-hover: #3b6bf0;
+}
+
+html.dark .bg-neutral-50 {
+  background-color: #0b0d11;
+}
+
+html.dark .bg-white {
+  background-color: #14171d;
+}
+
+html.dark .bg-neutral-100 {
+  background-color: #1c2029;
+}
+
+html.dark .bg-neutral-200 {
+  background-color: #262b35;
+}
+
+html.dark .border-neutral-200 {
+  border-color: #262b35;
+}
+
+html.dark .border-neutral-300 {
+  border-color: #343b48;
+}
+
+html.dark .divide-neutral-200 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #262b35;
+}
+
+html.dark .text-neutral-900 {
+  color: #f1f3f5;
+}
+
+html.dark .text-neutral-800 {
+  color: #dce0e6;
+}
+
+html.dark .text-neutral-700 {
+  color: #b7bec9;
+}
+
+html.dark .text-neutral-600 {
+  color: #9aa2af;
+}
+
+html.dark .text-neutral-500 {
+  color: #848c99;
+}
+
+html.dark .hover\:bg-neutral-50:hover {
+  background-color: #1a1e26;
+}
+
+html.dark .hover\:bg-neutral-100:hover {
+  background-color: #222732;
+}
+
+html.dark .hover\:text-neutral-900:hover {
+  color: #ffffff;
+}
+
+html.dark .hover\:border-neutral-400:hover {
+  border-color: #4b5565;
+}
+
+html.dark .bg-accent-subtle {
+  background-color: rgba(77, 124, 254, 0.16);
+}
+
+html.dark .text-accent {
+  color: #7ea2ff;
+}
+
+html.dark .bg-rose-50 {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+
+html.dark .border-rose-200 {
+  border-color: rgba(244, 63, 94, 0.35);
+}
+
+html.dark .text-rose-800,
+html.dark .text-rose-900 {
+  color: #fda4af;
+}
+
+html.dark .bg-emerald-50 {
+  background-color: rgba(16, 185, 129, 0.14);
+}
+
+html.dark .border-emerald-200,
+html.dark .border-emerald-300 {
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+html.dark .text-emerald-800,
+html.dark .text-emerald-900 {
+  color: #6ee7b7;
+}
+
+html.dark .bg-amber-50 {
+  background-color: rgba(245, 158, 11, 0.14);
+}
+
+html.dark .border-amber-200,
+html.dark .border-amber-300 {
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+html.dark .text-amber-800,
+html.dark .text-amber-900 {
+  color: #fcd34d;
+}
+
+html.dark .bg-blue-50 {
+  background-color: rgba(59, 130, 246, 0.14);
+}
+
+html.dark .border-blue-200 {
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+html.dark .text-blue-800,
+html.dark .text-blue-900 {
+  color: #93c5fd;
+}
+
 @layer base {
   html {
     font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;

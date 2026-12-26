@@ -2,6 +2,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
+import { Navbar } from '../components/Navbar.jsx';
+import { ToastProvider } from '../components/ToastProvider.jsx';
+import { AuthProvider } from '../context/AuthContext.jsx';
 import { FeedPage } from '../pages/FeedPage.jsx';
 
 function mockJsonResponse(status, body) {
@@ -114,5 +117,37 @@ describe('FeedPage', () => {
     await waitFor(() => {
       expect(screen.getByText(/no matching items found/i)).toBeInTheDocument();
     });
+  });
+
+  it('toggles dark mode from the navbar switch and persists preference', async () => {
+    document.documentElement.classList.remove('dark');
+    localStorage.removeItem('findit-theme');
+
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      mockJsonResponse(401, { error: 'Authentication required' })
+    );
+
+    const user = userEvent.setup();
+    render(
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter>
+            <Navbar />
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
+    );
+
+    const toggleButtons = screen.getAllByRole('button', { name: /switch to dark mode/i });
+    await user.click(toggleButtons[0]);
+
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorage.getItem('findit-theme')).toBe('dark');
+
+    const lightButtons = screen.getAllByRole('button', { name: /switch to light mode/i });
+    await user.click(lightButtons[0]);
+
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorage.getItem('findit-theme')).toBe('light');
   });
 });
