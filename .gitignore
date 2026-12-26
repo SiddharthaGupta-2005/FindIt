@@ -2,6 +2,7 @@ node_modules/
 dist/
 .env
 .env.test
+client_secret_*.json
 *.log
 .DS_Store
 coverage/
