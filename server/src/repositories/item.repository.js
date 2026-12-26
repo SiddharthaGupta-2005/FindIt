@@ -42,8 +42,6 @@ export async function listItems(
 
   if (!status || status === 'open') {
     where.status = 'open';
-    where.lostMatches = { none: { status: { not: 'dismissed' } } };
-    where.foundMatches = { none: { status: { not: 'dismissed' } } };
   } else if (status !== 'all') {
     where.status = status;
   }
@@ -81,6 +79,16 @@ export async function listItems(
       totalPages: total === 0 ? 0 : Math.ceil(total / limit),
     },
   };
+}
+
+export async function listItemsByUser(prisma, userId) {
+  return prisma.item.findMany({
+    where: { userId },
+    orderBy: { createdAt: 'desc' },
+    include: {
+      user: { select: SAFE_USER_SELECT },
+    },
+  });
 }
 
 export async function findItemById(prisma, id) {

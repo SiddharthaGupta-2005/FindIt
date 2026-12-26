@@ -4,15 +4,17 @@ import {
   AlertCircle,
   ArrowLeft,
   CheckCircle2,
+  Clock,
   MapPin,
   Package,
   Trash2,
 } from 'lucide-react';
-import { itemsApi, matchesApi } from '../lib/api.js';
+import { claimsApi, itemsApi, matchesApi } from '../lib/api.js';
 import { CATEGORY_LABELS, formatShortDate } from '../lib/constants.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
 import { ClaimForm } from '../components/ClaimForm.jsx';
+import { ContactRevealCard } from '../components/ContactRevealCard.jsx';
 import { MatchCard } from '../components/MatchCard.jsx';
 import { OwnerClaimsPanel } from '../components/OwnerClaimsPanel.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
@@ -25,6 +27,8 @@ export function ItemDetailPage() {
 
   const [item, setItem] = useState(null);
   const [matches, setMatches] = useState([]);
+  const [myClaim, setMyClaim] = useState(null);
+  const [claimsLoading, setClaimsLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
@@ -33,18 +37,22 @@ export function ItemDetailPage() {
   const [dismissingId, setDismissingId] = useState(null);
 
   const loadItem = useCallback(
-    async (signal) => {
-      setLoading(true);
+    async (signal, { silent = false } = {}) => {
+      if (!silent) {
+        setLoading(true);
+      }
       setError('');
       try {
         const data = await itemsApi.getById(id, signal);
         setItem(data?.item ?? null);
       } catch (err) {
         if (err?.name === 'AbortError') return;
-        setItem(null);
-        setError(err?.message || 'Unable to load this item.');
+        if (!silent) {
+          setItem(null);
+          setError(err?.message || 'Unable to load this item.');
+        }
       } finally {
-        if (!signal?.aborted) {
+        if (!signal?.aborted && !silent) {
           setLoading(false);
         }
       }
@@ -82,6 +90,35 @@ export function ItemDetailPage() {
     loadMatches(controller.signal);
     return () => controller.abort();
   }, [isOwner, loadMatches, refreshKey]);
+
+  useEffect(() => {
+    if (!user || !item || isOwner || item.type !== 'found') {
+      setMyClaim(null);
+      setClaimsLoading(false);
+      return undefined;
+    }
+
+    const controller = new AbortController();
+    setClaimsLoading(true);
+    claimsApi
+      .listMine(controller.signal)
+      .then((data) => {
+        const latest = (data?.claims || []).find((c) => c.itemId === item.id) || null;
+        setMyClaim(latest);
+      })
+      .catch((err) => {
+        if (err?.name !== 'AbortError') {
+          setMyClaim(null);
+        }
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setClaimsLoading(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [user, item, isOwner, refreshKey]);
 
   async function handleResolve() {
     setBusyAction('resolve');
@@ -296,7 +333,7 @@ export function ItemDetailPage() {
               itemId={item.id}
               refreshKey={refreshKey}
               onReviewed={async () => {
-                await loadItem();
+                await loadItem(undefined, { silent: true });
                 setRefreshKey((prev) => prev + 1);
               }}
             />
@@ -332,13 +369,65 @@ export function ItemDetailPage() {
         </div>
       ) : (
         <div>
-          {item.status !== 'open' ? (
+          {item.type === 'found' && user && myClaim?.status === 'approved' ? (
+            <ContactRevealCard
+              claimStatus="approved"
+              contact={myClaim.item?.user}
+              label="Claim approved — finder contact unlocked"
+            />
+          ) : item.status !== 'open' ? (
             <div className="border border-blue-200 bg-blue-50 px-5 py-4 text-[0.9375rem] text-blue-900">
               This item is currently marked <strong className="uppercase font-mono-tabular">{item.status}</strong> and is no longer accepting new claims.
             </div>
           ) : item.type === 'found' ? (
             user ? (
-              <ClaimForm item={item} />
+              claimsLoading ? (
+                <p className="font-mono-tabular text-[0.8125rem] text-neutral-600">
+                  Checking your claim status...
+                </p>
+              ) : myClaim?.status === 'pending' ? (
+                <section className="bg-white border border-amber-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <Clock className="w-5 h-5 text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
+                    <div>
+                      <h2 className="text-[1.125rem] font-semibold text-neutral-900">
+                        Claim Pending Review
+                      </h2>
+                      <p className="text-[0.875rem] text-neutral-600 mt-1">
+                        Your verification answer has been submitted to the finder. Contact details will unlock once approved.
+                      </p>
+                    </div>
+                  </div>
+                  <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4">
+                    <p className="text-[0.75rem] font-mono-tabular text-neutral-600 mb-1">
+                      Your submitted answer
+                    </p>
+                    <p className="text-[0.9375rem] text-neutral-900">{myClaim.answer}</p>
+                  </div>
+                </section>
+              ) : (
+                <div className="space-y-4">
+                  {myClaim?.status === 'rejected' && (
+                    <div
+                      role="status"
+                      className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[0.875rem] text-amber-900"
+                    >
+                      <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
+                      <span>
+                        Your previous claim attempt was rejected. You may submit another verification answer if you have additional details.
+                      </span>
+                    </div>
+                  )}
+                  <ClaimForm
+                    item={item}
+                    onSubmitted={(createdClaim) => {
+                      if (createdClaim) {
+                        setMyClaim(createdClaim);
+                      }
+                    }}
+                  />
+                </div>
+              )
             ) : (
               <div className="bg-white border border-neutral-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>

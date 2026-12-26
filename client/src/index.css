@@ -74,6 +74,15 @@ html.dark .text-neutral-500 {
   color: #848c99;
 }
 
+html.dark .bg-neutral-900 {
+  background-color: #f3f4f6;
+  color: #111827;
+}
+
+html.dark .hover\:bg-neutral-800:hover {
+  background-color: #e5e7eb;
+}
+
 html.dark .hover\:bg-neutral-50:hover {
   background-color: #1a1e26;
 }

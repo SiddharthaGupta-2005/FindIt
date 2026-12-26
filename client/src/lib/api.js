@@ -69,6 +69,7 @@ export const itemsApi = {
     const qs = search.toString();
     return apiRequest(`/api/items${qs ? `?${qs}` : ''}`, { signal });
   },
+  listMine: (signal) => apiRequest('/api/items/mine', { signal }),
   getById: (id, signal) => apiRequest(`/api/items/${id}`, { signal }),
   create: (formData) =>
     apiRequest('/api/items', { method: 'POST', body: formData, isFormData: true }),

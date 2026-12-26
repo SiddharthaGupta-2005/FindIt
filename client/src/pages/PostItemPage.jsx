@@ -18,7 +18,6 @@ export function PostItemPage() {
   const paramType = searchParams.get('type');
   const paramCategory = searchParams.get('category');
   const paramLocation = searchParams.get('location');
-  const linkedLostItemId = searchParams.get('lostItemId') || '';
 
   const initialType = paramType === 'found' ? 'found' : 'lost';
   const initialCategory = CATEGORIES.some((c) => c.value === paramCategory)
@@ -27,6 +26,9 @@ export function PostItemPage() {
   const initialLocation = paramLocation || '';
 
   const [type, setType] = useState(initialType);
+  const [linkedLostItemId, setLinkedLostItemId] = useState(
+    () => searchParams.get('lostItemId') || ''
+  );
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(initialCategory);
   const [location, setLocation] = useState(initialLocation);
@@ -74,7 +76,7 @@ export function PostItemPage() {
       clearImage();
       setFieldErrors((prev) => ({
         ...prev,
-        image: 'Image must be 5 MB or smaller.',
+        image: 'Image must be 4 MB or smaller.',
       }));
       return;
     }
@@ -216,6 +218,22 @@ export function PostItemPage() {
             </button>
           </div>
         </div>
+
+        {linkedLostItemId && type === 'found' && (
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex items-center justify-between gap-3">
+            <p className="text-[0.8125rem] text-blue-900">
+              This post will be linked directly to the selected lost item report.
+            </p>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => setLinkedLostItemId('')}
+              className="text-[0.8125rem] font-medium text-blue-900 underline hover:no-underline shrink-0"
+            >
+              Unlink
+            </button>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="sm:col-span-2">
@@ -385,7 +403,7 @@ export function PostItemPage() {
                 Upload JPEG, PNG, or WebP
               </span>
               <span className="font-mono-tabular text-[0.75rem] text-neutral-600">
-                Max size 5 MB
+                Max size 4 MB
               </span>
             </label>
           )}

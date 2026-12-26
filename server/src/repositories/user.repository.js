@@ -11,11 +11,26 @@ export function toSafeUser(user) {
 }
 
 export async function upsertGoogleUser(prisma, { googleSub, email, name, avatarUrl }) {
-  return prisma.user.upsert({
-    where: { googleSub },
-    update: { name, avatarUrl, email },
-    create: { googleSub, email, name, avatarUrl },
-  });
+  try {
+    return await prisma.user.upsert({
+      where: { googleSub },
+      update: { name, avatarUrl, email },
+      create: { googleSub, email, name, avatarUrl },
+    });
+  } catch (err) {
+    if (err?.code === 'P2002') {
+      const existingByEmail = await prisma.user.findUnique({
+        where: { email },
+      });
+      if (existingByEmail) {
+        return prisma.user.update({
+          where: { id: existingByEmail.id },
+          data: { googleSub, name, avatarUrl },
+        });
+      }
+    }
+    throw err;
+  }
 }
 
 export async function findUserById(prisma, id) {

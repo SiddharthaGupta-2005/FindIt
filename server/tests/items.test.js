@@ -272,7 +272,7 @@ describe('Items endpoints', () => {
     assert.equal(res.body.code, 'INVALID_FILE_TYPE');
   });
 
-  it('POST /api/items rejects files larger than 5 MB with 413', async () => {
+  it('POST /api/items rejects files larger than 4 MB with 413', async () => {
     const mocks = createMocks();
     const profile = {
       sub: 'sub-owner-5',
@@ -287,13 +287,13 @@ describe('Items endpoints', () => {
     });
     const { agent } = await loginAs(app, profile);
 
-    const oversized = Buffer.alloc(5 * 1024 * 1024 + 1, 0);
+    const oversized = Buffer.alloc(Math.ceil(4.5 * 1024 * 1024), 0);
 
     const res = await agent
       .post('/api/items')
       .field('type', 'lost')
       .field('title', 'Oversized Image Test')
-      .field('description', 'Testing rejection of files over five MB')
+      .field('description', 'Testing rejection of files over four MB')
       .field('category', 'other')
       .field('location', 'Cafeteria')
       .attach('image', oversized, {
@@ -468,5 +468,150 @@ describe('Items endpoints', () => {
 
     const afterDelete = await prisma.item.findUnique({ where: { id: itemId } });
     assert.equal(afterDelete, null);
+  });
+
+  it('GET /api/items (open feed) still includes open items that have a suggested match', async () => {
+    const mocks = createMocks();
+    const userA = {
+      sub: 'sub-feed-a',
+      email: 'feeda@kiit.ac.in',
+      email_verified: true,
+      name: 'Feed User A',
+      picture: null,
+    };
+    const userB = {
+      sub: 'sub-feed-b',
+      email: 'feedb@kiit.ac.in',
+      email_verified: true,
+      name: 'Feed User B',
+      picture: null,
+    };
+    // Both embedText calls return the exact same vector so a suggested match is created
+    mocks.embeddingService.embedText = async () => makeDeterministicVector(1);
+    const app = buildTestApp({
+      mocks,
+      profiles: {
+        [`token-for-${userA.sub}`]: userA,
+        [`token-for-${userB.sub}`]: userB,
+      },
+    });
+    const { agent: agentA } = await loginAs(app, userA);
+    const { agent: agentB } = await loginAs(app, userB);
+
+    const lostRes = await agentA.post('/api/items').send({
+      type: 'lost',
+      title: 'Matched Lost Keys',
+      description: 'Brass keys near library',
+      category: 'keys',
+      location: 'Library',
+    });
+    assert.equal(lostRes.status, 201);
+
+    const foundRes = await agentB.post('/api/items').send({
+      type: 'found',
+      title: 'Matched Found Keys',
+      description: 'Brass keys found near library',
+      category: 'keys',
+      location: 'Library',
+      verificationQuestion: 'What color is the keychain?',
+    });
+    assert.equal(foundRes.status, 201);
+
+    const matchCount = await prisma.match.count();
+    assert.equal(matchCount, 1);
+
+    const feedRes = await request(app).get('/api/items');
+    assert.equal(feedRes.status, 200);
+    const feedIds = feedRes.body.items.map((item) => item.id);
+    assert.ok(feedIds.includes(foundRes.body.item.id));
+    assert.ok(feedIds.includes(lostRes.body.item.id));
+  });
+
+  it('POST /api/items deletes uploaded Cloudinary image when embedImageBuffer throws', async () => {
+    const mocks = createMocks();
+    mocks.embeddingService.embedImageBuffer = async () => {
+      throw new Error('CLIP inference failed');
+    };
+    const profile = {
+      sub: 'sub-orphan-cleanup',
+      email: 'orphan@kiit.ac.in',
+      email_verified: true,
+      name: 'Orphan Cleanup',
+      picture: null,
+    };
+    const app = buildTestApp({
+      mocks,
+      profiles: { [`token-for-${profile.sub}`]: profile },
+    });
+    const { agent } = await loginAs(app, profile);
+
+    const res = await agent
+      .post('/api/items')
+      .field('type', 'found')
+      .field('title', 'Orphan Image Test')
+      .field('description', 'Should clean up Cloudinary on embedding failure')
+      .field('category', 'other')
+      .field('location', 'Block 1')
+      .field('verificationQuestion', 'What color is the pouch?')
+      .attach('image', TINY_PNG, { filename: 'orphan.png', contentType: 'image/png' });
+
+    assert.equal(res.status, 500);
+    assert.equal(mocks.calls.uploads.length, 1);
+    assert.deepEqual(mocks.calls.deletes, ['findit/items/test-1']);
+    assert.equal(await prisma.item.count(), 0);
+  });
+
+  it('GET /api/items/mine requires auth (401) and returns only the authenticated user items (200)', async () => {
+    const mocks = createMocks();
+    const userA = {
+      sub: 'sub-mine-a',
+      email: 'minea@kiit.ac.in',
+      email_verified: true,
+      name: 'Mine User A',
+      picture: null,
+    };
+    const userB = {
+      sub: 'sub-mine-b',
+      email: 'mineb@kiit.ac.in',
+      email_verified: true,
+      name: 'Mine User B',
+      picture: null,
+    };
+    const app = buildTestApp({
+      mocks,
+      profiles: {
+        [`token-for-${userA.sub}`]: userA,
+        [`token-for-${userB.sub}`]: userB,
+      },
+    });
+    const { agent: agentA } = await loginAs(app, userA);
+    const { agent: agentB } = await loginAs(app, userB);
+
+    const unauth = await request(app).get('/api/items/mine');
+    assert.equal(unauth.status, 401);
+
+    const postA = await agentA.post('/api/items').send({
+      type: 'lost',
+      title: 'User A Backpack',
+      description: 'Navy backpack owned by User A',
+      category: 'bag',
+      location: 'Hostel 1',
+    });
+    assert.equal(postA.status, 201);
+
+    const postB = await agentB.post('/api/items').send({
+      type: 'lost',
+      title: 'User B Bottle',
+      description: 'Steel bottle owned by User B',
+      category: 'bottle',
+      location: 'Hostel 2',
+    });
+    assert.equal(postB.status, 201);
+
+    const mineA = await agentA.get('/api/items/mine');
+    assert.equal(mineA.status, 200);
+    assert.equal(mineA.body.items.length, 1);
+    assert.equal(mineA.body.items[0].id, postA.body.item.id);
+    assert.equal(mineA.body.items[0].user.email, undefined);
   });
 });

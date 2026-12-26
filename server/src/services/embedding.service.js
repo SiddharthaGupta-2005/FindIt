@@ -16,6 +16,15 @@ export function l2Normalize(vec) {
   return out;
 }
 
+function configureTransformersEnv(transformersEnv) {
+  if (transformersEnv?.backends?.onnx?.wasm) {
+    transformersEnv.backends.onnx.wasm.numThreads = 1;
+  }
+  if (process.env.NODE_ENV === 'production' && transformersEnv) {
+    transformersEnv.cacheDir = '/tmp/.cache/huggingface';
+  }
+}
+
 export function createEmbeddingService() {
   let visionPromise = null;
   let textPromise = null;
@@ -23,9 +32,13 @@ export function createEmbeddingService() {
   async function loadVision() {
     if (!visionPromise) {
       visionPromise = (async () => {
-        const { AutoProcessor, CLIPVisionModelWithProjection, RawImage } = await import(
-          '@huggingface/transformers'
-        );
+        const {
+          AutoProcessor,
+          CLIPVisionModelWithProjection,
+          RawImage,
+          env: transformersEnv,
+        } = await import('@huggingface/transformers');
+        configureTransformersEnv(transformersEnv);
 
         const [processor, visionModel] = await Promise.all([
           AutoProcessor.from_pretrained(MODEL_ID),
@@ -44,9 +57,12 @@ export function createEmbeddingService() {
   async function loadText() {
     if (!textPromise) {
       textPromise = (async () => {
-        const { AutoTokenizer, CLIPTextModelWithProjection } = await import(
-          '@huggingface/transformers'
-        );
+        const {
+          AutoTokenizer,
+          CLIPTextModelWithProjection,
+          env: transformersEnv,
+        } = await import('@huggingface/transformers');
+        configureTransformersEnv(transformersEnv);
 
         const [tokenizer, textModel] = await Promise.all([
           AutoTokenizer.from_pretrained(MODEL_ID),

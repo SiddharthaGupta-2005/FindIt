@@ -203,11 +203,6 @@ describe('Matching endpoints and pgvector engine', () => {
     assert.equal(aliceMatches.body.matches[0].lostItem.user.googleSub, undefined);
     assert.equal(aliceMatches.body.matches[0].foundItem.user.googleSub, undefined);
 
-    // Matched items are automatically hidden from the default open public feed
-    const publicFeed = await request(app).get('/api/items');
-    assert.equal(publicFeed.status, 200);
-    assert.equal(publicFeed.body.items.length, 0);
-
     // Re-running email service itself produces output with zero counterpart email
     const { createEmailService } = await import('../src/services/email.service.js');
     const jsonEmailSvc = createEmailService({ ...env, SMTP_HOST: '' });
@@ -353,11 +348,6 @@ describe('Matching endpoints and pgvector engine', () => {
     const bobAfter = await bob.get('/api/matches');
     assert.equal(bobAfter.status, 200);
     assert.equal(bobAfter.body.matches.length, 0);
-
-    // Dismissed match items return to the open public feed
-    const feedAfterDismiss = await request(app).get('/api/items');
-    assert.equal(feedAfterDismiss.status, 200);
-    assert.equal(feedAfterDismiss.body.items.length, 2);
   });
 
   it('links lostItemId directly on POST /api/items (found) even with orthogonal vectors and allows resolving lost items', async () => {
@@ -389,14 +379,11 @@ describe('Matching endpoints and pgvector engine', () => {
     });
     assert.equal(foundRes.status, 201);
 
-    // Direct link created a match and removed both from the default open feed
+    // Direct link created a match
     const matches = await prisma.match.findMany();
     assert.equal(matches.length, 1);
     assert.equal(matches[0].lostItemId, lostRes.body.item.id);
     assert.equal(matches[0].foundItemId, foundRes.body.item.id);
-
-    const feed = await request(app).get('/api/items');
-    assert.equal(feed.body.items.length, 0);
 
     // Owner can also resolve an open lost item directly
     const resolved = await alice.patch(`/api/items/${lostRes.body.item.id}/resolve`);

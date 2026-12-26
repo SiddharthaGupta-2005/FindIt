@@ -30,6 +30,15 @@ export async function findActiveClaimByItemAndUser(prisma, itemId, claimantId) {
   });
 }
 
+export async function countClaimsByItemAndUser(prisma, itemId, claimantId) {
+  return prisma.claim.count({
+    where: {
+      itemId,
+      claimantId,
+    },
+  });
+}
+
 export async function createPendingClaim(prisma, { itemId, claimantId, answer }) {
   return prisma.claim.create({
     data: {

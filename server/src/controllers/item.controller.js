@@ -4,6 +4,7 @@ import {
   deleteItem as deleteItemById,
   findItemById,
   listItems as listItemsFromDb,
+  listItemsByUser,
 } from '../repositories/item.repository.js';
 
 export function createItemController({
@@ -32,14 +33,26 @@ export function createItemController({
       let embedding = null;
 
       if (req.file) {
-        const [uploadResult, vector] = await Promise.all([
+        const mimeType = req.file.detectedMimeType || req.file.mimetype;
+        const [uploadSettled, embedSettled] = await Promise.allSettled([
           imageUploader.uploadImageBuffer(req.file.buffer),
-          embeddingService.embedImageBuffer(req.file.buffer, req.file.mimetype),
+          embeddingService.embedImageBuffer(req.file.buffer, mimeType),
         ]);
-        imageUrl = uploadResult.imageUrl;
-        imagePublicId = uploadResult.imagePublicId;
-        uploadedPublicId = imagePublicId;
-        embedding = vector;
+
+        if (uploadSettled.status === 'fulfilled') {
+          imageUrl = uploadSettled.value.imageUrl;
+          imagePublicId = uploadSettled.value.imagePublicId;
+          uploadedPublicId = imagePublicId;
+        }
+
+        if (uploadSettled.status === 'rejected') {
+          throw uploadSettled.reason;
+        }
+        if (embedSettled.status === 'rejected') {
+          throw embedSettled.reason;
+        }
+
+        embedding = embedSettled.value;
       } else {
         const text = `${title}. ${description}. Category: ${category}`;
         embedding = await embeddingService.embedText(text);
@@ -84,6 +97,15 @@ export function createItemController({
     try {
       const result = await listItemsFromDb(prisma, req.query);
       return res.status(200).json(result);
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async function listMyItems(req, res, next) {
+    try {
+      const items = await listItemsByUser(prisma, req.user.id);
+      return res.status(200).json({ items });
     } catch (err) {
       return next(err);
     }
@@ -135,6 +157,7 @@ export function createItemController({
   return {
     createItem,
     listItems,
+    listMyItems,
     getItemById,
     deleteItem,
   };

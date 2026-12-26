@@ -1,11 +1,12 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
 import { ContactRevealCard } from '../components/ContactRevealCard.jsx';
 import { ToastProvider } from '../components/ToastProvider.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { DashboardPage } from '../pages/DashboardPage.jsx';
+import { ItemDetailPage } from '../pages/ItemDetailPage.jsx';
 
 function mockJsonResponse(status, body) {
   return {
@@ -113,6 +114,103 @@ describe('Dashboard matches dismiss flow', () => {
       );
       expect(screen.queryByText('Found Earbuds Case')).not.toBeInTheDocument();
       expect(screen.getByText(/no ai matches yet/i)).toBeInTheDocument();
+    });
+  });
+});
+
+describe('ItemDetailPage claimant status persistence', () => {
+  function renderItemDetail(claimFixture) {
+    const itemFixture = {
+      id: 'found-item-1',
+      userId: 'finder-1',
+      type: 'found',
+      status: claimFixture?.status === 'approved' ? 'claimed' : 'open',
+      title: 'Found Student ID Card',
+      description: 'Found near Campus 15 entrance',
+      category: 'id_card',
+      location: 'Campus 15',
+      imageUrl: null,
+      verificationQuestion: 'What is the last 4 digits of the roll number?',
+      createdAt: new Date().toISOString(),
+      user: { id: 'finder-1', name: 'Finder Bob', avatarUrl: null },
+    };
+
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const target = String(url);
+      if (target.includes('/api/auth/me')) {
+        return mockJsonResponse(200, {
+          user: { id: 'claimant-1', name: 'Alice', email: 'alice@kiit.ac.in', avatarUrl: null },
+        });
+      }
+      if (target.includes('/api/items/found-item-1')) {
+        return mockJsonResponse(200, { item: itemFixture });
+      }
+      if (target.includes('/api/claims/mine')) {
+        return mockJsonResponse(200, { claims: claimFixture ? [claimFixture] : [] });
+      }
+      return mockJsonResponse(404, { error: 'Not found' });
+    });
+
+    return render(
+      <ToastProvider>
+        <AuthProvider>
+          <MemoryRouter initialEntries={['/items/found-item-1']}>
+            <Routes>
+              <Route path="/items/:id" element={<ItemDetailPage />} />
+            </Routes>
+          </MemoryRouter>
+        </AuthProvider>
+      </ToastProvider>
+    );
+  }
+
+  it('renders Claim Pending Review card instead of ClaimForm when pending claim exists', async () => {
+    renderItemDetail({
+      id: 'claim-1',
+      itemId: 'found-item-1',
+      status: 'pending',
+      answer: 'Last digits are 3473',
+      createdAt: new Date().toISOString(),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Claim Pending Review')).toBeInTheDocument();
+      expect(screen.getByText('Last digits are 3473')).toBeInTheDocument();
+    });
+    expect(screen.queryByRole('button', { name: /submit claim/i })).not.toBeInTheDocument();
+  });
+
+  it('renders ContactRevealCard when claimant has an approved claim', async () => {
+    renderItemDetail({
+      id: 'claim-2',
+      itemId: 'found-item-1',
+      status: 'approved',
+      answer: 'Last digits are 3473',
+      createdAt: new Date().toISOString(),
+      item: {
+        id: 'found-item-1',
+        title: 'Found Student ID Card',
+        user: { id: 'finder-1', name: 'Finder Bob', email: 'bob@kiit.ac.in' },
+      },
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('bob@kiit.ac.in')).toBeInTheDocument();
+    });
+  });
+
+  it('shows rejected notice and ClaimForm when previous claim was rejected', async () => {
+    renderItemDetail({
+      id: 'claim-3',
+      itemId: 'found-item-1',
+      status: 'rejected',
+      answer: 'Wrong guess',
+      createdAt: new Date().toISOString(),
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText(/previous claim attempt was rejected/i)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /submit claim/i })).toBeInTheDocument();
     });
   });
 });

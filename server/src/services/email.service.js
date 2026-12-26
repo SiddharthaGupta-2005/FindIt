@@ -10,12 +10,25 @@ export function escapeHtml(str) {
     .replaceAll("'", '&#39;');
 }
 
+export async function dispatchEmail(promise, isTest) {
+  if (isTest) {
+    await promise;
+    return;
+  }
+  Promise.resolve(promise).catch((err) => {
+    console.error('Background email error:', err);
+  });
+}
+
 export function createEmailService(env) {
   const transporter = env.SMTP_HOST
     ? nodemailer.createTransport({
         host: env.SMTP_HOST,
         port: env.SMTP_PORT,
         secure: env.SMTP_SECURE,
+        connectionTimeout: 5000,
+        greetingTimeout: 5000,
+        socketTimeout: 10000,
         auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
       })
     : nodemailer.createTransport({ jsonTransport: true });

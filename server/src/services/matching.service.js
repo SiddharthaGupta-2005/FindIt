@@ -3,6 +3,7 @@ import {
   markMatchesNotified,
   upsertMatches,
 } from '../repositories/match.repository.js';
+import { dispatchEmail } from './email.service.js';
 
 export function createMatchingService({ prisma, emailService, env }) {
   async function runMatchingForItem(itemId, { linkedLostItemId } = {}) {
@@ -57,11 +58,8 @@ export function createMatchingService({ prisma, emailService, env }) {
       const unnotified = matches.filter((m) => m.notifiedAt === null);
 
       if (unnotified.length > 0 && emailService) {
-        const notifiedIds = [];
-
-        for (const match of unnotified) {
-          const { lostItem, foundItem, similarityScore } = match;
-          await Promise.all([
+        const notifyPromise = Promise.allSettled(
+          unnotified.flatMap(({ lostItem, foundItem, similarityScore }) => [
             emailService.sendMatchNotification({
               toEmail: lostItem.user.email,
               recipientName: lostItem.user.name,
@@ -76,11 +74,15 @@ export function createMatchingService({ prisma, emailService, env }) {
               matchedItem: lostItem,
               similarityScore,
             }),
-          ]);
-          notifiedIds.push(match.id);
-        }
+          ])
+        );
 
-        await markMatchesNotified(prisma, notifiedIds);
+        await markMatchesNotified(
+          prisma,
+          unnotified.map((m) => m.id)
+        );
+
+        await dispatchEmail(notifyPromise, env?.NODE_ENV === 'test');
       }
 
       return matches;

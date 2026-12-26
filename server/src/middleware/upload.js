@@ -2,16 +2,16 @@ import multer from 'multer';
 import { AppError } from './errorHandler.js';
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024;
+const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024;
 
-export function validateImageMagicBytes(buffer) {
+export function detectImageMimeType(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length < 3) {
-    return false;
+    return null;
   }
 
   // JPEG: FF D8 FF
   if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-    return true;
+    return 'image/jpeg';
   }
 
   // PNG: 89 50 4E 47 0D 0A 1A 0A
@@ -26,7 +26,7 @@ export function validateImageMagicBytes(buffer) {
     buffer[6] === 0x1a &&
     buffer[7] === 0x0a
   ) {
-    return true;
+    return 'image/png';
   }
 
   // WebP: RIFF....WEBP
@@ -41,10 +41,14 @@ export function validateImageMagicBytes(buffer) {
     buffer[10] === 0x42 &&
     buffer[11] === 0x50
   ) {
-    return true;
+    return 'image/webp';
   }
 
-  return false;
+  return null;
+}
+
+export function validateImageMagicBytes(buffer) {
+  return Boolean(detectImageMimeType(buffer));
 }
 
 const upload = multer({
@@ -71,14 +75,18 @@ const upload = multer({
 export const uploadSingleImage = upload.single('image');
 
 export function verifyUploadedImageSignature(req, _res, next) {
-  if (req.file && !validateImageMagicBytes(req.file.buffer)) {
-    return next(
-      new AppError(
-        400,
-        'INVALID_IMAGE_SIGNATURE',
-        'Uploaded file content does not match a valid JPEG, PNG, or WebP image'
-      )
-    );
+  if (req.file) {
+    const detected = detectImageMimeType(req.file.buffer);
+    if (!detected) {
+      return next(
+        new AppError(
+          400,
+          'INVALID_IMAGE_SIGNATURE',
+          'Uploaded file content does not match a valid JPEG, PNG, or WebP image'
+        )
+      );
+    }
+    req.file.detectedMimeType = detected;
   }
   return next();
 }

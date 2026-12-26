@@ -43,22 +43,8 @@ export function DashboardPage() {
           const data = await claimsApi.listMine(signal);
           setClaims(data?.claims || []);
         } else {
-          const first = await itemsApi.list({ status: 'all', page: 1, limit: 50 }, signal);
-          const allItems = [...(first?.items || [])];
-          const totalPages = first?.pagination?.totalPages || 1;
-
-          if (totalPages > 1) {
-            const rest = await Promise.all(
-              Array.from({ length: totalPages - 1 }, (_, i) =>
-                itemsApi.list({ status: 'all', page: i + 2, limit: 50 }, signal)
-              )
-            );
-            for (const pageData of rest) {
-              allItems.push(...(pageData?.items || []));
-            }
-          }
-
-          setPosts(allItems.filter((item) => item.userId === user.id));
+          const data = await itemsApi.listMine(signal);
+          setPosts(data?.items || []);
         }
       } catch (err) {
         if (err?.name === 'AbortError') return;

@@ -20,7 +20,7 @@ const reviewClaimBodySchema = z.object({
 
 export function createClaimRouter({ prisma, emailService, env }) {
   const router = Router();
-  const claimService = createClaimService({ prisma, emailService });
+  const claimService = createClaimService({ prisma, emailService, env });
   const controller = createClaimController({ claimService });
   const requireAuth = createRequireAuth({ prisma, env });
 
@@ -37,7 +37,7 @@ export function createClaimRouter({ prisma, emailService, env }) {
 
 export function createItemClaimRouter({ prisma, emailService, env }) {
   const router = Router();
-  const claimService = createClaimService({ prisma, emailService });
+  const claimService = createClaimService({ prisma, emailService, env });
   const controller = createClaimController({ claimService });
   const requireAuth = createRequireAuth({ prisma, env });
   const claimRateLimiter = createClaimRateLimiter(env);

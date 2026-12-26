@@ -82,7 +82,7 @@ describe('PostItemPage', () => {
     });
   });
 
-  it('rejects non-image MIME types and files over 5 MB before calling the API', async () => {
+  it('rejects non-image MIME types and files over 4 MB before calling the API', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch');
     renderPostPage();
 
@@ -97,12 +97,12 @@ describe('PostItemPage', () => {
       ).toBeInTheDocument();
     });
 
-    const largeBytes = new Uint8Array(5 * 1024 * 1024 + 10);
+    const largeBytes = new Uint8Array(Math.ceil(4.5 * 1024 * 1024));
     const largeImage = new File([largeBytes], 'huge.png', { type: 'image/png' });
     fireEvent.change(fileInput, { target: { files: [largeImage] } });
 
     await waitFor(() => {
-      expect(screen.getByText(/image must be 5 mb or smaller/i)).toBeInTheDocument();
+      expect(screen.getByText(/image must be 4 mb or smaller/i)).toBeInTheDocument();
     });
 
     expect(fetchMock).not.toHaveBeenCalled();
@@ -126,6 +126,29 @@ describe('PostItemPage', () => {
     expect(screen.getByLabelText(/category/i)).toHaveValue('bottle');
     expect(screen.getByLabelText(/location/i)).toHaveValue('Library');
     expect(screen.getByLabelText(/verification question/i)).toBeInTheDocument();
+  });
+
+  it('renders linked lost-item banner when lostItemId is present and clears it on Unlink', async () => {
+    const user = userEvent.setup({ delay: null });
+    render(
+      <ToastProvider>
+        <MemoryRouter initialEntries={['/post?type=found&lostItemId=lost-999']}>
+          <Routes>
+            <Route path="/post" element={<PostItemPage />} />
+          </Routes>
+        </MemoryRouter>
+      </ToastProvider>
+    );
+
+    expect(
+      screen.getByText(/linked directly to the selected lost item report/i)
+    ).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /unlink/i }));
+
+    expect(
+      screen.queryByText(/linked directly to the selected lost item report/i)
+    ).not.toBeInTheDocument();
   });
 });
 

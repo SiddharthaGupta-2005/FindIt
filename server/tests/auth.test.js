@@ -248,4 +248,30 @@ describe('Auth endpoints', () => {
     const afterLogout = await agent.get('/api/auth/me');
     assert.equal(afterLogout.status, 401);
   });
+
+  it('POST /api/auth/google updates googleSub cleanly when email already exists with a different googleSub', async () => {
+    let sub = 'google-sub-old';
+    const app = buildTestApp({
+      verifyGoogleToken: async () => ({
+        sub,
+        email: 'migrated@example.com',
+        email_verified: true,
+        name: 'Migrated User',
+        picture: null,
+      }),
+    });
+
+    const first = await request(app)
+      .post('/api/auth/google')
+      .send({ idToken: 'tok-old' });
+    assert.equal(first.status, 200);
+
+    sub = 'google-sub-new';
+    const second = await request(app)
+      .post('/api/auth/google')
+      .send({ idToken: 'tok-new' });
+    assert.equal(second.status, 200);
+    assert.equal(second.body.user.id, first.body.user.id);
+    assert.equal(await prisma.user.count(), 1);
+  });
 });

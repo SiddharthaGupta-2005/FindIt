@@ -365,4 +365,106 @@ describe('Claims workflow and privacy gate', () => {
     });
     assert.equal(approvedCount, 1);
   });
+
+  it('approving Claimant A confirms Claimant A match and dismisses Claimant B competing match', async () => {
+    const spies = createSpies();
+    // Same unit vector for all posts so matches are created for both Claimant A and Claimant B
+    spies.embeddingService.embedText = async () => unitVec(3);
+    const app = buildApp(spies);
+    const { agent: finder } = await loginAs(app, FINDER);
+    const { agent: claimantA } = await loginAs(app, CLAIMANT_A);
+    const { agent: claimantB } = await loginAs(app, CLAIMANT_B);
+
+    const lostA = await claimantA.post('/api/items').send({
+      type: 'lost',
+      title: 'Claimant A Lost Charger',
+      description: 'USB-C charger lost in library',
+      category: 'electronics',
+      location: 'Library',
+    });
+    const lostB = await claimantB.post('/api/items').send({
+      type: 'lost',
+      title: 'Claimant B Lost Charger',
+      description: 'USB-C charger lost in library',
+      category: 'electronics',
+      location: 'Library',
+    });
+    const foundRes = await finder.post('/api/items').send({
+      type: 'found',
+      title: 'Found Charger Match Scope',
+      description: 'USB-C charger found in library',
+      category: 'electronics',
+      location: 'Library',
+      verificationQuestion: 'What sticker is on it?',
+    });
+    assert.equal(lostA.status, 201);
+    assert.equal(lostB.status, 201);
+    assert.equal(foundRes.status, 201);
+
+    const foundId = foundRes.body.item.id;
+    const claimA = await claimantA
+      .post(`/api/items/${foundId}/claims`)
+      .send({ answer: 'Blue star sticker' });
+    assert.equal(claimA.status, 201);
+
+    const approved = await finder
+      .patch(`/api/claims/${claimA.body.claim.id}`)
+      .send({ status: 'approved' });
+    assert.equal(approved.status, 200);
+
+    const matchA = await prisma.match.findUnique({
+      where: {
+        lostItemId_foundItemId: {
+          lostItemId: lostA.body.item.id,
+          foundItemId: foundId,
+        },
+      },
+    });
+    const matchB = await prisma.match.findUnique({
+      where: {
+        lostItemId_foundItemId: {
+          lostItemId: lostB.body.item.id,
+          foundItemId: foundId,
+        },
+      },
+    });
+
+    assert.equal(matchA.status, 'confirmed');
+    assert.equal(matchB.status, 'dismissed');
+  });
+
+  it('caps verification-question retries at 3 attempts per user per item (429 CLAIM_ATTEMPTS_EXCEEDED)', async () => {
+    const spies = createSpies();
+    const app = buildApp(spies);
+    const { agent: finder } = await loginAs(app, FINDER);
+    const { agent: claimantA } = await loginAs(app, CLAIMANT_A);
+
+    const foundRes = await finder.post('/api/items').send({
+      type: 'found',
+      title: 'Found ID Card Retry Cap',
+      description: 'ID card found outside auditorium',
+      category: 'id_card',
+      location: 'Auditorium',
+      verificationQuestion: 'What is the last 3 digits of roll number?',
+    });
+    const itemId = foundRes.body.item.id;
+
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      const submitRes = await claimantA
+        .post(`/api/items/${itemId}/claims`)
+        .send({ answer: `Guess ${attempt}` });
+      assert.equal(submitRes.status, 201);
+
+      const rejectRes = await finder
+        .patch(`/api/claims/${submitRes.body.claim.id}`)
+        .send({ status: 'rejected' });
+      assert.equal(rejectRes.status, 200);
+    }
+
+    const fourthRes = await claimantA
+      .post(`/api/items/${itemId}/claims`)
+      .send({ answer: 'Guess 4' });
+    assert.equal(fourthRes.status, 429);
+    assert.equal(fourthRes.body.code, 'CLAIM_ATTEMPTS_EXCEEDED');
+  });
 });

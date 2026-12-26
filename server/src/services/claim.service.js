@@ -1,5 +1,7 @@
 import { AppError } from '../middleware/errorHandler.js';
+import { dispatchEmail } from './email.service.js';
 import {
+  countClaimsByItemAndUser,
   createPendingClaim,
   findActiveClaimByItemAndUser,
   findClaimsByClaimantId,
@@ -54,7 +56,8 @@ function sanitizeClaimForClaimant(claim) {
   };
 }
 
-export function createClaimService({ prisma, emailService }) {
+export function createClaimService({ prisma, emailService, env }) {
+  const isTestEnv = (env?.NODE_ENV ?? process.env.NODE_ENV) === 'test';
   async function createClaim({ itemId, claimantId, answer }) {
     const item = await findItemWithOwner(prisma, itemId);
     if (!item) {
@@ -90,6 +93,15 @@ export function createClaimService({ prisma, emailService }) {
       );
     }
 
+    const totalAttempts = await countClaimsByItemAndUser(prisma, itemId, claimantId);
+    if (totalAttempts >= 3) {
+      throw new AppError(
+        429,
+        'CLAIM_ATTEMPTS_EXCEEDED',
+        'Maximum verification attempts (3) reached for this item'
+      );
+    }
+
     let claim;
     try {
       claim = await createPendingClaim(prisma, { itemId, claimantId, answer });
@@ -105,7 +117,7 @@ export function createClaimService({ prisma, emailService }) {
     }
 
     if (emailService) {
-      await emailService.sendNewClaimNotification({
+      const notifyPromise = emailService.sendNewClaimNotification({
         toEmail: item.user.email,
         finderName: item.user.name,
         itemTitle: item.title,
@@ -113,6 +125,7 @@ export function createClaimService({ prisma, emailService }) {
         answer,
         itemId: item.id,
       });
+      await dispatchEmail(notifyPromise, isTestEnv);
     }
 
     return {
@@ -234,8 +247,18 @@ export function createClaimService({ prisma, emailService }) {
         where: {
           foundItemId: claim.itemId,
           status: 'suggested',
+          lostItem: { userId: claim.claimantId },
         },
         data: { status: 'confirmed' },
+      });
+
+      await tx.match.updateMany({
+        where: {
+          foundItemId: claim.itemId,
+          status: 'suggested',
+          lostItem: { userId: { not: claim.claimantId } },
+        },
+        data: { status: 'dismissed' },
       });
 
       await tx.item.updateMany({
@@ -259,29 +282,31 @@ export function createClaimService({ prisma, emailService }) {
     const { updated, displacedClaims } = txResult;
 
     if (emailService) {
+      let notifyPromise;
       if (status === 'approved') {
-        await emailService.sendClaimApprovedNotification({
-          finder: updated.item.user,
-          claimant: updated.claimant,
-          item: updated.item,
-        });
-
-        await Promise.all(
-          displacedClaims.map((displaced) =>
+        notifyPromise = Promise.allSettled([
+          emailService.sendClaimApprovedNotification({
+            finder: updated.item.user,
+            claimant: updated.claimant,
+            item: updated.item,
+          }),
+          ...displacedClaims.map((displaced) =>
             emailService.sendClaimRejectedNotification({
               toEmail: displaced.claimant.email,
               claimantName: displaced.claimant.name,
               itemTitle: updated.item.title,
             })
-          )
-        );
+          ),
+        ]);
       } else {
-        await emailService.sendClaimRejectedNotification({
+        notifyPromise = emailService.sendClaimRejectedNotification({
           toEmail: updated.claimant.email,
           claimantName: updated.claimant.name,
           itemTitle: updated.item.title,
         });
       }
+
+      await dispatchEmail(notifyPromise, isTestEnv);
     }
 
     return {

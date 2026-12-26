@@ -76,6 +76,7 @@ export function createItemRouter({
     controller.createItem
   );
   router.get('/', validate({ query: listItemsQuerySchema }), controller.listItems);
+  router.get('/mine', requireAuth, controller.listMyItems);
   router.get('/:id', validate({ params: itemIdParamSchema }), controller.getItemById);
   router.delete(
     '/:id',

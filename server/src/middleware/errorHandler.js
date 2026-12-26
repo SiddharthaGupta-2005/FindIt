@@ -22,7 +22,7 @@ export function createErrorHandler(env = process.env) {
     if (err instanceof multer.MulterError) {
       if (err.code === 'LIMIT_FILE_SIZE') {
         return res.status(413).json({
-          error: 'Image must be 5 MB or smaller',
+          error: 'Image must be 4 MB or smaller',
           code: 'FILE_TOO_LARGE',
         });
       }
