@@ -238,6 +238,21 @@ export function createClaimService({ prisma, emailService }) {
         data: { status: 'confirmed' },
       });
 
+      await tx.item.updateMany({
+        where: {
+          type: 'lost',
+          status: 'open',
+          userId: claim.claimantId,
+          lostMatches: {
+            some: {
+              foundItemId: claim.itemId,
+              status: { not: 'dismissed' },
+            },
+          },
+        },
+        data: { status: 'resolved' },
+      });
+
       return { updated, displacedClaims };
     });
 
@@ -299,7 +314,12 @@ export function createClaimService({ prisma, emailService }) {
         'You can only resolve your own items'
       );
     }
-    if (item.status !== 'claimed') {
+    const canResolve =
+      item.type === 'lost'
+        ? item.status === 'open' || item.status === 'claimed'
+        : item.status === 'claimed';
+
+    if (!canResolve) {
       throw new AppError(
         409,
         'ITEM_NOT_CLAIMED',

@@ -25,6 +25,7 @@ const createItemBodySchema = z
     category: z.enum(ITEM_CATEGORIES),
     location: z.string().trim().min(2).max(160),
     verificationQuestion: z.string().trim().min(5).max(200).optional(),
+    lostItemId: z.string().uuid().optional(),
   })
   .superRefine((data, ctx) => {
     if (data.type === 'found' && !data.verificationQuestion) {

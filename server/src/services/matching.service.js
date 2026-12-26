@@ -5,7 +5,7 @@ import {
 } from '../repositories/match.repository.js';
 
 export function createMatchingService({ prisma, emailService, env }) {
-  async function runMatchingForItem(itemId) {
+  async function runMatchingForItem(itemId, { linkedLostItemId } = {}) {
     try {
       const { source, candidates } = await findCandidateMatches(prisma, {
         itemId,
@@ -13,15 +13,45 @@ export function createMatchingService({ prisma, emailService, env }) {
         limit: env.MATCH_MAX_RESULTS,
       });
 
-      if (!source || candidates.length === 0) {
+      if (!source) {
         return [];
       }
 
-      const pairs = candidates.map(({ candidateId, similarityScore }) =>
-        source.type === 'lost'
-          ? { lostItemId: source.id, foundItemId: candidateId, similarityScore }
-          : { lostItemId: candidateId, foundItemId: source.id, similarityScore }
-      );
+      const pairMap = new Map();
+      for (const { candidateId, similarityScore } of candidates) {
+        const pair =
+          source.type === 'lost'
+            ? { lostItemId: source.id, foundItemId: candidateId, similarityScore }
+            : { lostItemId: candidateId, foundItemId: source.id, similarityScore };
+        pairMap.set(`${pair.lostItemId}:${pair.foundItemId}`, pair);
+      }
+
+      if (linkedLostItemId && source.type === 'found') {
+        const linkedLost = await prisma.item.findUnique({
+          where: { id: linkedLostItemId },
+          select: { id: true, type: true, status: true, userId: true },
+        });
+        if (
+          linkedLost &&
+          linkedLost.type === 'lost' &&
+          linkedLost.status === 'open' &&
+          linkedLost.userId !== source.user_id
+        ) {
+          const key = `${linkedLost.id}:${source.id}`;
+          if (!pairMap.has(key)) {
+            pairMap.set(key, {
+              lostItemId: linkedLost.id,
+              foundItemId: source.id,
+              similarityScore: 1,
+            });
+          }
+        }
+      }
+
+      const pairs = Array.from(pairMap.values());
+      if (pairs.length === 0) {
+        return [];
+      }
 
       const matches = await upsertMatches(prisma, pairs);
       const unnotified = matches.filter((m) => m.notifiedAt === null);

@@ -229,15 +229,20 @@ export function ItemDetailPage() {
           {isOwner && (
             <div className="mt-auto pt-5 border-t border-neutral-200 space-y-3">
               <div className="flex flex-wrap items-center gap-2.5">
-                {item.status === 'claimed' && (
+                {((item.type === 'found' && item.status === 'claimed') ||
+                  (item.type === 'lost' && item.status === 'open')) && (
                   <button
                     type="button"
                     disabled={busyAction !== ''}
                     onClick={handleResolve}
-                    className="inline-flex items-center gap-1.5 bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl shadow-sm bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
                   >
                     <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-                    {busyAction === 'resolve' ? 'Updating...' : 'Mark resolved'}
+                    {busyAction === 'resolve'
+                      ? 'Updating...'
+                      : item.type === 'lost'
+                        ? 'Mark as found'
+                        : 'Mark resolved'}
                   </button>
                 )}
 
@@ -367,6 +372,7 @@ export function ItemDetailPage() {
               <Link
                 to={`/post?${new URLSearchParams({
                   type: 'found',
+                  lostItemId: item.id,
                   ...(item.category ? { category: item.category } : {}),
                   ...(item.location ? { location: item.location } : {}),
                 }).toString()}`}

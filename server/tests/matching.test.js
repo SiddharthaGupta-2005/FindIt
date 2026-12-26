@@ -359,4 +359,48 @@ describe('Matching endpoints and pgvector engine', () => {
     assert.equal(feedAfterDismiss.status, 200);
     assert.equal(feedAfterDismiss.body.items.length, 2);
   });
+
+  it('links lostItemId directly on POST /api/items (found) even with orthogonal vectors and allows resolving lost items', async () => {
+    const spies = createSpies({
+      'OwnerLost': basisVector(40),
+      'FinderFound': basisVector(41),
+    });
+    const app = buildApp({ spies, profiles: PROFILES });
+    const { agent: alice } = await loginAs(app, USER_A);
+    const { agent: bob } = await loginAs(app, USER_B);
+
+    const lostRes = await alice.post('/api/items').send({
+      type: 'lost',
+      title: 'OwnerLost Earphones',
+      description: 'Black USB-C wired earphones',
+      category: 'electronics',
+      location: 'Campus 25',
+    });
+    assert.equal(lostRes.status, 201);
+
+    const foundRes = await bob.post('/api/items').send({
+      type: 'found',
+      title: 'FinderFound Item',
+      description: 'Found the earphones you posted',
+      category: 'electronics',
+      location: 'Campus 25',
+      verificationQuestion: 'Is the logo erased?',
+      lostItemId: lostRes.body.item.id,
+    });
+    assert.equal(foundRes.status, 201);
+
+    // Direct link created a match and removed both from the default open feed
+    const matches = await prisma.match.findMany();
+    assert.equal(matches.length, 1);
+    assert.equal(matches[0].lostItemId, lostRes.body.item.id);
+    assert.equal(matches[0].foundItemId, foundRes.body.item.id);
+
+    const feed = await request(app).get('/api/items');
+    assert.equal(feed.body.items.length, 0);
+
+    // Owner can also resolve an open lost item directly
+    const resolved = await alice.patch(`/api/items/${lostRes.body.item.id}/resolve`);
+    assert.equal(resolved.status, 200);
+    assert.equal(resolved.body.item.status, 'resolved');
+  });
 });

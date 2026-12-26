@@ -17,8 +17,15 @@ export function createItemController({
     let uploadedPublicId = null;
 
     try {
-      const { type, title, description, category, location, verificationQuestion } =
-        req.body;
+      const {
+        type,
+        title,
+        description,
+        category,
+        location,
+        verificationQuestion,
+        lostItemId,
+      } = req.body;
 
       let imageUrl = null;
       let imagePublicId = null;
@@ -55,7 +62,9 @@ export function createItemController({
       );
 
       if (matchingService) {
-        await matchingService.runMatchingForItem(item.id);
+        await matchingService.runMatchingForItem(item.id, {
+          linkedLostItemId: type === 'found' ? lostItemId : undefined,
+        });
       }
 
       return res.status(201).json({ item });

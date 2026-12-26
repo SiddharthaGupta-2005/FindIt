@@ -32,7 +32,7 @@ function renderPostPage() {
 describe('PostItemPage', () => {
   it('requires verificationQuestion when Found is selected and blocks submit when blank', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch');
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPostPage();
 
     await user.click(screen.getByRole('button', { name: /^found$/i }));
@@ -63,7 +63,7 @@ describe('PostItemPage', () => {
         },
       })
     );
-    const user = userEvent.setup();
+    const user = userEvent.setup({ delay: null });
     renderPostPage();
 
     expect(screen.queryByLabelText(/verification question/i)).not.toBeInTheDocument();
@@ -173,7 +173,7 @@ describe('ItemDetailPage lost-item I found this action', () => {
       expect(cta).toBeInTheDocument();
       expect(cta).toHaveAttribute(
         'href',
-        '/post?type=found&category=electronics&location=Campus+25%2C+B+Block'
+        '/post?type=found&lostItemId=lost-123&category=electronics&location=Campus+25%2C+B+Block'
       );
     });
   });

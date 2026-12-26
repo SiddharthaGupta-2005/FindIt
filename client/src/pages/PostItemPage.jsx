@@ -18,6 +18,7 @@ export function PostItemPage() {
   const paramType = searchParams.get('type');
   const paramCategory = searchParams.get('category');
   const paramLocation = searchParams.get('location');
+  const linkedLostItemId = searchParams.get('lostItemId') || '';
 
   const initialType = paramType === 'found' ? 'found' : 'lost';
   const initialCategory = CATEGORIES.some((c) => c.value === paramCategory)
@@ -134,6 +135,9 @@ export function PostItemPage() {
     formData.append('description', description.trim());
     if (type === 'found') {
       formData.append('verificationQuestion', verificationQuestion.trim());
+      if (linkedLostItemId) {
+        formData.append('lostItemId', linkedLostItemId);
+      }
     }
     if (imageFile) {
       formData.append('image', imageFile);
