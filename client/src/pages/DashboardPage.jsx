@@ -110,7 +110,7 @@ export function DashboardPage() {
         </div>
         <Link
           to="/post"
-          className="inline-flex items-center justify-center gap-2 bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors self-start sm:self-auto whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 rounded-xl shadow-sm bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors self-start sm:self-auto whitespace-nowrap"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Post an item
@@ -158,7 +158,7 @@ export function DashboardPage() {
         </p>
       ) : activeTab === 'matches' ? (
         matches.length === 0 ? (
-          <div className="bg-white border border-neutral-200 p-10 text-center">
+          <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-10 text-center">
             <h2 className="text-[1.125rem] font-semibold text-neutral-900">
               No AI matches yet
             </h2>
@@ -182,7 +182,7 @@ export function DashboardPage() {
         )
       ) : activeTab === 'posts' ? (
         posts.length === 0 ? (
-          <div className="bg-white border border-neutral-200 p-10 text-center">
+          <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-10 text-center">
             <h2 className="text-[1.125rem] font-semibold text-neutral-900">
               You have not posted any items
             </h2>
@@ -191,7 +191,7 @@ export function DashboardPage() {
             </p>
           </div>
         ) : (
-          <div className="bg-white border border-neutral-200 divide-y divide-neutral-200">
+          <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden divide-y divide-neutral-200">
             {posts.map((post) => (
               <Link
                 key={post.id}
@@ -221,7 +221,7 @@ export function DashboardPage() {
           </div>
         )
       ) : claims.length === 0 ? (
-        <div className="bg-white border border-neutral-200 p-10 text-center">
+        <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-10 text-center">
           <h2 className="text-[1.125rem] font-semibold text-neutral-900">
             No claims submitted yet
           </h2>
@@ -234,7 +234,7 @@ export function DashboardPage() {
           {claims.map((claim) => (
             <article
               key={claim.id}
-              className="bg-white border border-neutral-200 p-5 space-y-3"
+              className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 space-y-3"
             >
               <div className="flex items-start justify-between gap-3 flex-wrap">
                 <div className="min-w-0">

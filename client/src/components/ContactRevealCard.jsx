@@ -23,7 +23,7 @@ export function ContactRevealCard({
   }
 
   return (
-    <div className="border border-emerald-300 bg-emerald-50 p-4 space-y-2.5">
+    <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 space-y-2.5">
       <p className="text-[0.8125rem] font-semibold text-emerald-900">{label}</p>
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">

@@ -8,7 +8,7 @@ export function StatusBadge({ value, label }) {
 
   return (
     <span
-      className={`inline-flex items-center border px-2 py-0.5 font-mono-tabular text-[0.75rem] font-medium leading-4 tracking-[0.02em] ${styleClass}`}
+      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono-tabular text-[0.75rem] font-medium leading-4 tracking-[0.02em] ${styleClass}`}
     >
       {text}
     </span>

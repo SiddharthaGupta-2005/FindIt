@@ -37,10 +37,10 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
   const scorePct = Math.round((match.similarityScore || 0) * 100);
 
   return (
-    <article className="bg-white border border-neutral-200 p-4 sm:p-5 space-y-4">
+    <article className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between gap-3 flex-wrap pb-3 border-b border-neutral-200">
         <div className="flex items-center gap-2">
-          <span className="inline-flex items-center border border-accent bg-accent-subtle text-accent px-2 py-0.5 font-mono-tabular text-[0.75rem] font-semibold">
+          <span className="inline-flex items-center rounded-full border border-accent bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[0.75rem] font-semibold">
             {scorePct}% MATCH
           </span>
           <StatusBadge value={match.status} />
@@ -48,7 +48,7 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
         <div className="flex items-center gap-2">
           <Link
             to={`/items/${counterpartItem.id}`}
-            className="inline-flex items-center gap-1 bg-neutral-900 text-white px-3 py-1.5 text-[0.8125rem] font-medium hover:bg-neutral-800 transition-colors"
+            className="inline-flex items-center gap-1 rounded-xl bg-neutral-900 text-white px-3 py-1.5 text-[0.8125rem] font-medium hover:bg-neutral-800 transition-colors"
           >
             View item
             <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -57,7 +57,7 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
             type="button"
             disabled={dismissing}
             onClick={() => onDismiss(match.id)}
-            className="border border-neutral-300 bg-white px-3 py-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 transition-colors"
+            className="rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 transition-colors"
           >
             {dismissing ? 'Dismissing...' : 'Dismiss'}
           </button>

@@ -34,7 +34,7 @@ export function ItemCard({ item }) {
   return (
     <Link
       to={`/items/${item.id}`}
-      className="group flex flex-col bg-white border border-neutral-200 hover:border-neutral-400 transition-colors overflow-hidden"
+      className="group flex flex-col bg-white border border-neutral-200 rounded-2xl shadow-sm hover:shadow-md hover:border-neutral-400 hover:-translate-y-0.5 transition-[transform,box-shadow,border-color] duration-200 overflow-hidden"
     >
       <div className="aspect-[4/3] w-full bg-neutral-100 border-b border-neutral-200 overflow-hidden relative">
         {item.imageUrl ? (

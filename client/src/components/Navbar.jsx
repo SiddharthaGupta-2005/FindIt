@@ -5,7 +5,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from './ToastProvider.jsx';
 
 function navLinkClass({ isActive }) {
-  return `text-[0.875rem] font-medium px-2.5 py-1.5 transition-colors whitespace-nowrap ${
+  return `text-[0.875rem] font-medium px-3 py-1.5 rounded-lg transition-colors whitespace-nowrap ${
     isActive
       ? 'text-accent bg-accent-subtle'
       : 'text-neutral-700 hover:text-neutral-900 hover:bg-neutral-100'
@@ -38,13 +38,17 @@ export function Navbar() {
   }
 
   return (
-    <header className="sticky top-0 z-40 bg-white border-b border-neutral-200">
+    <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#14171d]/90 backdrop-blur-sm border-b border-neutral-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6 min-w-0">
           <Link
             to="/"
-            className="text-[1.375rem] font-bold tracking-[-0.03em] text-neutral-900 hover:text-accent transition-colors whitespace-nowrap"
+            className="inline-flex items-center gap-2 text-[1.375rem] font-bold tracking-[-0.03em] text-neutral-900 hover:text-accent transition-colors whitespace-nowrap"
           >
+            <span
+              className="w-2.5 h-2.5 rounded-full bg-accent inline-block"
+              aria-hidden="true"
+            />
             FindIt
           </Link>
           <nav className="hidden md:flex items-center gap-1" aria-label="Main navigation">
@@ -66,7 +70,7 @@ export function Navbar() {
             onClick={() => setIsDark((prev) => !prev)}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={isDark}
-            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 px-2.5 py-1.5 bg-white hover:bg-neutral-50 transition-colors"
+            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 rounded-lg px-2.5 py-1.5 bg-white hover:bg-neutral-50 transition-colors"
           >
             {isDark ? (
               <>
@@ -106,7 +110,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 px-3 py-1.5 bg-white hover:bg-neutral-50 transition-colors"
+                className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 rounded-lg px-3 py-1.5 bg-white hover:bg-neutral-50 transition-colors"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                 Sign out
@@ -115,7 +119,7 @@ export function Navbar() {
           ) : (
             <Link
               to="/login"
-              className="inline-flex items-center justify-center text-[0.8125rem] font-medium bg-accent text-white px-4 py-2 hover:bg-accent-hover transition-colors whitespace-nowrap"
+              className="inline-flex items-center justify-center text-[0.8125rem] font-medium bg-accent text-white rounded-lg px-4 py-2 hover:bg-accent-hover transition-colors whitespace-nowrap"
             >
               Sign in
             </Link>
@@ -128,7 +132,7 @@ export function Navbar() {
             onClick={() => setIsDark((prev) => !prev)}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={isDark}
-            className="inline-flex items-center justify-center p-2 border border-neutral-200 text-neutral-700 hover:bg-neutral-100 transition-colors"
+            className="inline-flex items-center justify-center p-2 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 transition-colors"
           >
             {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
@@ -137,7 +141,7 @@ export function Navbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
-            className="inline-flex items-center justify-center p-2 border border-neutral-200 text-neutral-700 hover:bg-neutral-100 transition-colors"
+            className="inline-flex items-center justify-center p-2 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 transition-colors"
           >
             {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
           </button>

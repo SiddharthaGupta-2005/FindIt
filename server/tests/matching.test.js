@@ -203,6 +203,11 @@ describe('Matching endpoints and pgvector engine', () => {
     assert.equal(aliceMatches.body.matches[0].lostItem.user.googleSub, undefined);
     assert.equal(aliceMatches.body.matches[0].foundItem.user.googleSub, undefined);
 
+    // Matched items are automatically hidden from the default open public feed
+    const publicFeed = await request(app).get('/api/items');
+    assert.equal(publicFeed.status, 200);
+    assert.equal(publicFeed.body.items.length, 0);
+
     // Re-running email service itself produces output with zero counterpart email
     const { createEmailService } = await import('../src/services/email.service.js');
     const jsonEmailSvc = createEmailService({ ...env, SMTP_HOST: '' });
@@ -348,5 +353,10 @@ describe('Matching endpoints and pgvector engine', () => {
     const bobAfter = await bob.get('/api/matches');
     assert.equal(bobAfter.status, 200);
     assert.equal(bobAfter.body.matches.length, 0);
+
+    // Dismissed match items return to the open public feed
+    const feedAfterDismiss = await request(app).get('/api/items');
+    assert.equal(feedAfterDismiss.status, 200);
+    assert.equal(feedAfterDismiss.body.items.length, 2);
   });
 });

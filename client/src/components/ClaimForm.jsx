@@ -57,7 +57,7 @@ export function ClaimForm({ item, onSubmitted }) {
   }
 
   return (
-    <section className="bg-white border border-neutral-200 p-5 sm:p-6 space-y-4">
+    <section className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
       <div className="flex items-start gap-2.5">
         <Lock className="w-4 h-4 text-neutral-600 mt-1 shrink-0" aria-hidden="true" />
         <div>
@@ -95,7 +95,7 @@ export function ClaimForm({ item, onSubmitted }) {
             disabled={submitting}
             onChange={(e) => setAnswer(e.target.value)}
             placeholder="Provide a specific detail only the owner would know..."
-            className="w-full px-3 py-2 border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent resize-y"
+            className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent resize-y"
           />
         </div>
 
@@ -112,7 +112,7 @@ export function ClaimForm({ item, onSubmitted }) {
         <button
           type="submit"
           disabled={submitting}
-          className="inline-flex items-center justify-center bg-accent text-white px-4 py-2 text-[0.875rem] font-medium hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+          className="inline-flex items-center justify-center rounded-xl shadow-sm bg-accent text-white px-4 py-2 text-[0.875rem] font-medium hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
         >
           {submitting ? 'Submitting claim...' : 'Submit claim'}
         </button>

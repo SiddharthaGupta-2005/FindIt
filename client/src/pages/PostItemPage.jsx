@@ -166,7 +166,7 @@ export function PostItemPage() {
       <form
         onSubmit={handleSubmit}
         noValidate
-        className="mt-6 bg-white border border-neutral-200 p-5 sm:p-8 space-y-6"
+        className="mt-6 bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 sm:p-8 space-y-6"
       >
         <div>
           <span className="block text-[0.8125rem] font-medium text-neutral-800 mb-2">
@@ -175,7 +175,7 @@ export function PostItemPage() {
           <div
             role="group"
             aria-label="Report type"
-            className="inline-flex border border-neutral-300 bg-neutral-50"
+            className="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-200"
           >
             <button
               type="button"
@@ -189,10 +189,10 @@ export function PostItemPage() {
                   return next;
                 });
               }}
-              className={`px-6 py-2 text-[0.875rem] font-medium transition-colors ${
+              className={`px-6 py-1.5 rounded-lg text-[0.875rem] font-medium transition-colors ${
                 type === 'lost'
-                  ? 'bg-neutral-900 text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
+                  ? 'bg-neutral-900 text-white shadow-sm'
+                  : 'text-neutral-700 hover:text-neutral-900'
               }`}
             >
               Lost
@@ -202,10 +202,10 @@ export function PostItemPage() {
               disabled={submitting}
               aria-pressed={type === 'found'}
               onClick={() => setType('found')}
-              className={`px-6 py-2 text-[0.875rem] font-medium border-l border-neutral-300 transition-colors ${
+              className={`px-6 py-1.5 rounded-lg text-[0.875rem] font-medium transition-colors ${
                 type === 'found'
-                  ? 'bg-neutral-900 text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100'
+                  ? 'bg-neutral-900 text-white shadow-sm'
+                  : 'text-neutral-700 hover:text-neutral-900'
               }`}
             >
               Found
@@ -232,7 +232,7 @@ export function PostItemPage() {
                   ? 'e.g., Blue Hydroflask Bottle'
                   : 'e.g., Black Wireless Earbuds Case'
               }
-              className="w-full px-3 py-2 border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
             />
             {fieldErrors.title && (
               <p role="alert" className="mt-1.5 text-[0.8125rem] text-rose-700">
@@ -253,7 +253,7 @@ export function PostItemPage() {
               value={category}
               disabled={submitting}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3 py-2 border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat.value} value={cat.value}>
@@ -277,7 +277,7 @@ export function PostItemPage() {
               disabled={submitting}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g., Central Library, 2nd floor"
-              className="w-full px-3 py-2 border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
             />
             {fieldErrors.location && (
               <p role="alert" className="mt-1.5 text-[0.8125rem] text-rose-700">
@@ -329,7 +329,7 @@ export function PostItemPage() {
               disabled={submitting}
               onChange={(e) => setVerificationQuestion(e.target.value)}
               placeholder="e.g., What sticker is on the back?"
-              className="w-full px-3 py-2 border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
             />
             {fieldErrors.verificationQuestion && (
               <p role="alert" className="mt-1.5 text-[0.8125rem] text-rose-700">
@@ -374,7 +374,7 @@ export function PostItemPage() {
           ) : (
             <label
               htmlFor="item-image"
-              className="flex flex-col items-center justify-center gap-2 border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 cursor-pointer hover:border-accent hover:bg-accent-subtle/40 transition-colors"
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 cursor-pointer hover:border-accent hover:bg-accent-subtle/40 transition-colors"
             >
               <ImagePlus className="w-6 h-6 text-neutral-500" aria-hidden="true" />
               <span className="text-[0.875rem] font-medium text-neutral-800">
@@ -426,7 +426,7 @@ export function PostItemPage() {
           <button
             type="submit"
             disabled={submitting}
-            className="inline-flex items-center justify-center bg-accent text-white px-5 py-2.5 text-[0.875rem] font-medium hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center rounded-xl shadow-sm bg-accent text-white px-5 py-2.5 text-[0.875rem] font-medium hover:bg-accent-hover disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
           >
             {submitting ? 'Posting item...' : 'Post item'}
           </button>

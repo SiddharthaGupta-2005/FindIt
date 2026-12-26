@@ -52,7 +52,7 @@ export function LoginPage() {
 
   return (
     <main className="max-w-lg mx-auto px-4 sm:px-6 py-12 sm:py-16">
-      <div className="bg-white border border-neutral-200 p-6 sm:p-8">
+      <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-6 sm:p-8">
         <h1 className="text-[1.75rem] font-bold tracking-[-0.025em] text-neutral-900">
           Sign in to FindIt
         </h1>

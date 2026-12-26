@@ -96,7 +96,7 @@ export function FeedPage() {
         </div>
         <Link
           to="/post"
-          className="inline-flex items-center justify-center gap-2 bg-accent text-white px-4 py-2.5 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors self-start sm:self-auto whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-xl shadow-sm px-4 py-2.5 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors self-start sm:self-auto whitespace-nowrap"
         >
           <Plus className="w-4 h-4" aria-hidden="true" />
           Post an item
@@ -117,30 +117,30 @@ export function FeedPage() {
         {error && (
           <div
             role="alert"
-            className="mb-6 border border-rose-200 bg-rose-50 px-4 py-3 text-[0.875rem] text-rose-800"
+            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-[0.875rem] text-rose-800"
           >
             {error}
           </div>
         )}
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="bg-white border border-neutral-200 overflow-hidden animate-pulse"
+                className="bg-white border border-neutral-200 rounded-2xl overflow-hidden animate-pulse"
               >
                 <div className="aspect-[4/3] bg-neutral-200" />
                 <div className="p-4 space-y-3">
-                  <div className="h-4 w-20 bg-neutral-200" />
-                  <div className="h-5 w-3/4 bg-neutral-200" />
-                  <div className="h-4 w-1/2 bg-neutral-100" />
+                  <div className="h-4 w-20 rounded-full bg-neutral-200" />
+                  <div className="h-5 w-3/4 rounded-lg bg-neutral-200" />
+                  <div className="h-4 w-1/2 rounded-lg bg-neutral-100" />
                 </div>
               </div>
             ))}
           </div>
         ) : items.length === 0 ? (
-          <div className="bg-white border border-neutral-200 px-6 py-16 text-center">
+          <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm px-6 py-16 text-center">
             <h2 className="text-[1.25rem] font-semibold text-neutral-900">
               No matching items found
             </h2>
@@ -151,7 +151,7 @@ export function FeedPage() {
             <div className="mt-6">
               <Link
                 to="/post"
-                className="inline-flex items-center justify-center gap-2 bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors"
+                className="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-xl px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors"
               >
                 <Plus className="w-4 h-4" aria-hidden="true" />
                 Post an item
@@ -171,7 +171,7 @@ export function FeedPage() {
               )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
               {items.map((item) => (
                 <ItemCard key={item.id} item={item} />
               ))}
@@ -183,7 +183,7 @@ export function FeedPage() {
                   type="button"
                   disabled={pagination.page <= 1}
                   onClick={() => updateFilters({ page: pagination.page - 1 })}
-                  className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3.5 py-2 text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   <ChevronLeft className="w-4 h-4" aria-hidden="true" />
                   Previous
@@ -195,7 +195,7 @@ export function FeedPage() {
                   type="button"
                   disabled={pagination.page >= pagination.totalPages}
                   onClick={() => updateFilters({ page: pagination.page + 1 })}
-                  className="inline-flex items-center gap-1.5 border border-neutral-300 bg-white px-3.5 py-2 text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
                 >
                   Next
                   <ChevronRight className="w-4 h-4" aria-hidden="true" />

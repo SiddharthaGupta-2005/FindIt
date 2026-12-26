@@ -60,7 +60,7 @@ export function OwnerClaimsPanel({ itemId, refreshKey = 0, onReviewed }) {
   }
 
   return (
-    <section className="bg-white border border-neutral-200 p-5 sm:p-6">
+    <section className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 sm:p-6">
       <div className="flex items-center justify-between gap-2 pb-4 border-b border-neutral-200">
         <h2 className="text-[1.125rem] font-semibold text-neutral-900">
           Incoming claims

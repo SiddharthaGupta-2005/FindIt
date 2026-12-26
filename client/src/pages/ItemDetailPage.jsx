@@ -169,7 +169,7 @@ export function ItemDetailPage() {
         Back to browse
       </Link>
 
-      <article className="bg-white border border-neutral-200 grid grid-cols-1 lg:grid-cols-12">
+      <article className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
         <div className="lg:col-span-6 bg-neutral-100 border-b lg:border-b-0 lg:border-r border-neutral-200 aspect-[4/3] lg:aspect-auto flex items-center justify-center overflow-hidden">
           {item.imageUrl ? (
             <img
@@ -354,7 +354,7 @@ export function ItemDetailPage() {
               </div>
             )
           ) : item.type === 'lost' ? (
-            <div className="bg-white border border-neutral-200 p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h2 className="text-[1.125rem] font-semibold text-neutral-900">
                   Found this item?
@@ -370,7 +370,7 @@ export function ItemDetailPage() {
                   ...(item.category ? { category: item.category } : {}),
                   ...(item.location ? { location: item.location } : {}),
                 }).toString()}`}
-                className="inline-flex items-center justify-center bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors whitespace-nowrap"
+                className="inline-flex items-center justify-center rounded-xl shadow-sm bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors whitespace-nowrap"
               >
                 I found this
               </Link>

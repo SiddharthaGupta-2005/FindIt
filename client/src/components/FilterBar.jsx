@@ -31,11 +31,11 @@ export function FilterBar({ type, category, status, q, onChange }) {
   }, [searchText, q, onChange]);
 
   return (
-    <div className="bg-white border border-neutral-200 p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center gap-3">
+    <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center gap-3">
       <div
         role="group"
         aria-label="Filter by item type"
-        className="inline-flex border border-neutral-300 bg-neutral-50 shrink-0 self-start"
+        className="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-200 shrink-0 self-start"
       >
         {TYPE_OPTIONS.map((option) => {
           const active = type === option.value;
@@ -45,12 +45,10 @@ export function FilterBar({ type, category, status, q, onChange }) {
               type="button"
               aria-pressed={active}
               onClick={() => onChange({ type: option.value, page: 1 })}
-              className={`px-4 py-2 text-[0.8125rem] font-medium transition-colors whitespace-nowrap ${
-                option.value !== '' ? 'border-l border-neutral-300' : ''
-              } ${
+              className={`px-4 py-1.5 rounded-lg text-[0.8125rem] font-medium transition-colors whitespace-nowrap ${
                 active
-                  ? 'bg-neutral-900 text-white'
-                  : 'text-neutral-700 hover:bg-neutral-100 hover:text-neutral-900'
+                  ? 'bg-neutral-900 text-white shadow-sm'
+                  : 'text-neutral-700 hover:text-neutral-900'
               }`}
             >
               {option.label}
@@ -61,16 +59,18 @@ export function FilterBar({ type, category, status, q, onChange }) {
 
       <div className="relative flex-1 min-w-0">
         <Search
-          className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+          className="w-4 h-4 text-neutral-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
           aria-hidden="true"
         />
         <input
+          id="filter-search"
+          name="q"
           type="search"
           value={searchText}
           onChange={(e) => setSearchText(e.target.value)}
           placeholder="Search title, description, or location..."
           aria-label="Search items"
-          className="w-full h-[38px] pl-9 pr-8 border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 placeholder:text-neutral-500 focus:border-accent"
+          className="w-full h-10 pl-10 pr-9 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 placeholder:text-neutral-500 focus:border-accent"
         />
         {searchText && (
           <button
@@ -80,7 +80,7 @@ export function FilterBar({ type, category, status, q, onChange }) {
               onChange({ q: '', page: 1 });
             }}
             aria-label="Clear search"
-            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-900 transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-900 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -89,10 +89,12 @@ export function FilterBar({ type, category, status, q, onChange }) {
 
       <div className="grid grid-cols-2 sm:flex items-center gap-3">
         <select
+          id="filter-category"
+          name="category"
           aria-label="Filter by category"
           value={category}
           onChange={(e) => onChange({ category: e.target.value, page: 1 })}
-          className="h-[38px] px-3 border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent"
+          className="h-10 px-3 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent"
         >
           <option value="">All categories</option>
           {CATEGORIES.map((cat) => (
@@ -103,10 +105,12 @@ export function FilterBar({ type, category, status, q, onChange }) {
         </select>
 
         <select
+          id="filter-status"
+          name="status"
           aria-label="Filter by status"
           value={status}
           onChange={(e) => onChange({ status: e.target.value, page: 1 })}
-          className="h-[38px] px-3 border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent"
+          className="h-10 px-3 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent"
         >
           {STATUS_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>

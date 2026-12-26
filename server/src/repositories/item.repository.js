@@ -40,8 +40,10 @@ export async function listItems(
     where.category = { equals: category, mode: 'insensitive' };
   }
 
-  if (!status) {
+  if (!status || status === 'open') {
     where.status = 'open';
+    where.lostMatches = { none: { status: { not: 'dismissed' } } };
+    where.foundMatches = { none: { status: { not: 'dismissed' } } };
   } else if (status !== 'all') {
     where.status = status;
   }
