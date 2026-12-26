@@ -17,37 +17,53 @@ export function l2Normalize(vec) {
 }
 
 export function createEmbeddingService() {
-  let pipelinePromise = null;
+  let visionPromise = null;
+  let textPromise = null;
 
-  async function loadModels() {
-    if (!pipelinePromise) {
-      pipelinePromise = (async () => {
-        const {
-          AutoProcessor,
-          AutoTokenizer,
-          CLIPVisionModelWithProjection,
-          CLIPTextModelWithProjection,
-          RawImage,
-        } = await import('@huggingface/transformers');
+  async function loadVision() {
+    if (!visionPromise) {
+      visionPromise = (async () => {
+        const { AutoProcessor, CLIPVisionModelWithProjection, RawImage } = await import(
+          '@huggingface/transformers'
+        );
 
-        const [processor, tokenizer, visionModel, textModel] = await Promise.all([
+        const [processor, visionModel] = await Promise.all([
           AutoProcessor.from_pretrained(MODEL_ID),
-          AutoTokenizer.from_pretrained(MODEL_ID),
-          CLIPVisionModelWithProjection.from_pretrained(MODEL_ID),
-          CLIPTextModelWithProjection.from_pretrained(MODEL_ID),
+          CLIPVisionModelWithProjection.from_pretrained(MODEL_ID, { dtype: 'q8' }),
         ]);
 
-        return { processor, tokenizer, visionModel, textModel, RawImage };
+        return { processor, visionModel, RawImage };
       })().catch((err) => {
-        pipelinePromise = null;
+        visionPromise = null;
         throw err;
       });
     }
-    return pipelinePromise;
+    return visionPromise;
+  }
+
+  async function loadText() {
+    if (!textPromise) {
+      textPromise = (async () => {
+        const { AutoTokenizer, CLIPTextModelWithProjection } = await import(
+          '@huggingface/transformers'
+        );
+
+        const [tokenizer, textModel] = await Promise.all([
+          AutoTokenizer.from_pretrained(MODEL_ID),
+          CLIPTextModelWithProjection.from_pretrained(MODEL_ID, { dtype: 'q8' }),
+        ]);
+
+        return { tokenizer, textModel };
+      })().catch((err) => {
+        textPromise = null;
+        throw err;
+      });
+    }
+    return textPromise;
   }
 
   async function embedImageBuffer(buffer, mimeType = 'image/png') {
-    const { processor, visionModel, RawImage } = await loadModels();
+    const { processor, visionModel, RawImage } = await loadVision();
     const blob = new Blob([buffer], { type: mimeType });
     const image = await RawImage.fromBlob(blob);
     const imageInputs = await processor(image);
@@ -56,7 +72,7 @@ export function createEmbeddingService() {
   }
 
   async function embedText(text) {
-    const { tokenizer, textModel } = await loadModels();
+    const { tokenizer, textModel } = await loadText();
     const textInputs = tokenizer([text], { padding: true, truncation: true });
     const { text_embeds } = await textModel(textInputs);
     return l2Normalize(text_embeds.data);
