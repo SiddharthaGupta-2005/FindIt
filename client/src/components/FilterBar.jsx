@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { Camera, Search, X } from 'lucide-react';
-import { CAMPUS_ZONES } from '../lib/campusZones.js';
 import { CATEGORIES } from '../lib/constants.js';
 
 const TYPE_OPTIONS = [
@@ -19,7 +18,6 @@ export function FilterBar({
   type,
   category,
   status,
-  zoneId = '',
   q,
   onOpenVisualSearch,
   searchInputRef,
@@ -123,22 +121,6 @@ export function FilterBar({
           {CATEGORIES.map((cat) => (
             <option key={cat.value} value={cat.value}>
               {cat.label}
-            </option>
-          ))}
-        </select>
-
-        <select
-          id="filter-zone"
-          name="zoneId"
-          aria-label="Filter by campus zone"
-          value={zoneId}
-          onChange={(e) => onChange({ zoneId: e.target.value, page: 1 })}
-          className="h-9 px-3 rounded-xl border border-neutral-200 bg-white text-xs font-medium text-neutral-900 focus:border-accent transition-colors"
-        >
-          <option value="">All campus zones</option>
-          {CAMPUS_ZONES.map((zone) => (
-            <option key={zone.id} value={zone.id}>
-              {zone.name}
             </option>
           ))}
         </select>

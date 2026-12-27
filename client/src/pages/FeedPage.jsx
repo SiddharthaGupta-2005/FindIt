@@ -203,7 +203,6 @@ export function FeedPage() {
           type={type}
           category={category}
           status={status}
-          zoneId={zoneId}
           q={q}
           onOpenVisualSearch={() => setShowVisualSearch(true)}
           searchInputRef={searchInputRef}
