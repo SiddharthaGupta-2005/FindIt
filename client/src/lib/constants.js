@@ -15,6 +15,7 @@ export const CATEGORY_LABELS = Object.fromEntries(
 );
 
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
+export const MAX_RAW_IMAGE_BYTES = 15 * 1024 * 1024;
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
 export const STATUS_STYLES = {
@@ -25,6 +26,7 @@ export const STATUS_STYLES = {
   resolved: 'bg-neutral-100 text-neutral-600 border-neutral-300',
   archived: 'bg-neutral-100 text-neutral-600 border-neutral-300',
   pending: 'bg-amber-50 text-amber-800 border-amber-200',
+  needs_info: 'bg-amber-50 text-amber-800 border-amber-200',
   approved: 'bg-emerald-50 text-emerald-800 border-emerald-200',
   rejected: 'bg-rose-50 text-rose-800 border-rose-200',
   suggested: 'bg-blue-50 text-blue-800 border-blue-200',
@@ -40,6 +42,7 @@ export const STATUS_LABELS = {
   resolved: 'RESOLVED',
   archived: 'ARCHIVED',
   pending: 'PENDING',
+  needs_info: 'NEEDS INFO',
   approved: 'APPROVED',
   rejected: 'REJECTED',
   suggested: 'SUGGESTED',

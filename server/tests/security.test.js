@@ -295,4 +295,64 @@ describe('Security regression suite', () => {
     assert.ok(!serializedRejected.includes(USER_A.email));
     assert.ok(!serializedRejected.includes(USER_B.email));
   });
+
+  it('enforces admin RBAC, protects handoff PIN from finder, and keeps clarification & timeline PII-free', async () => {
+    const { app } = createTestApp();
+    const alice = await loginAs(app, USER_A);
+    const bob = await loginAs(app, USER_B);
+
+    // Non-admin blocked from admin endpoints
+    assert.equal((await alice.get('/api/admin/metrics')).status, 403);
+    assert.equal((await alice.get('/api/admin/jobs')).status, 403);
+    assert.equal((await alice.get('/api/admin/reports')).status, 403);
+
+    const found = await alice.post('/api/items').send({
+      type: 'found',
+      title: 'Found Security Test Wallet',
+      description: 'Black leather wallet',
+      category: 'wallet',
+      location: 'Central Library',
+      verificationQuestion: 'What color is the inner lining?',
+    });
+    const itemId = found.body.item.id;
+
+    const claim = await bob
+      .post(`/api/items/${itemId}/claims`)
+      .send({ answer: 'Dark blue lining' });
+    const claimId = claim.body.claim.id;
+
+    const clarify = await alice
+      .post(`/api/claims/${claimId}/clarify`)
+      .send({ question: 'Any initials inside?' });
+    assert.equal(clarify.status, 200);
+    assert.ok(!JSON.stringify(clarify.body).includes(USER_A.email));
+    assert.ok(!JSON.stringify(clarify.body).includes(USER_B.email));
+
+    const reply = await bob
+      .post(`/api/claims/${claimId}/reply`)
+      .send({ answer: 'R.K. stamped inside' });
+    assert.equal(reply.status, 200);
+    assert.ok(!JSON.stringify(reply.body).includes(USER_A.email));
+    assert.ok(!JSON.stringify(reply.body).includes(USER_B.email));
+
+    const approved = await alice
+      .patch(`/api/claims/${claimId}`)
+      .send({ status: 'approved' });
+    assert.equal(approved.status, 200);
+    assert.equal(approved.body.claim.handoffCode, undefined);
+    assert.equal(approved.body.claim.handoffCodeHash, undefined);
+    assert.equal(approved.body.claim.handoffCodeEnc, undefined);
+
+    const finderList = await alice.get(`/api/items/${itemId}/claims`);
+    assert.equal(finderList.body.claims[0].handoffCode, undefined);
+
+    const timeline = await request(app).get(`/api/items/${itemId}/timeline`);
+    assert.equal(timeline.status, 200);
+    assert.ok(!JSON.stringify(timeline.body).includes(USER_A.email));
+    assert.ok(!JSON.stringify(timeline.body).includes(USER_B.email));
+
+    const stats = await request(app).get('/api/stats/public');
+    assert.equal(stats.status, 200);
+    assert.ok(!JSON.stringify(stats.body).includes(USER_A.email));
+  });
 });

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
 import { LogOut, Menu, Moon, Sun, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { useNotifications } from '../hooks/useNotifications.js';
+import { NotificationBell } from './NotificationBell.jsx';
 import { useToast } from './ToastProvider.jsx';
 
 function navLinkClass({ isActive }) {
@@ -14,6 +16,7 @@ function navLinkClass({ isActive }) {
 
 export function Navbar() {
   const { user, logout } = useAuth();
+  const notificationState = useNotifications(user);
   const toast = useToast();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -61,10 +64,16 @@ export function Navbar() {
             <NavLink to="/dashboard" className={navLinkClass}>
               Dashboard
             </NavLink>
+            {user?.role === 'admin' && (
+              <NavLink to="/admin" className={navLinkClass}>
+                Admin
+              </NavLink>
+            )}
           </nav>
         </div>
 
         <div className="hidden md:flex items-center gap-3">
+          <NotificationBell user={user} {...notificationState} />
           <button
             type="button"
             onClick={() => setIsDark((prev) => !prev)}
@@ -127,6 +136,7 @@ export function Navbar() {
         </div>
 
         <div className="md:hidden flex items-center gap-2">
+          <NotificationBell user={user} {...notificationState} />
           <button
             type="button"
             onClick={() => setIsDark((prev) => !prev)}
@@ -164,6 +174,15 @@ export function Navbar() {
             >
               Dashboard
             </NavLink>
+            {user?.role === 'admin' && (
+              <NavLink
+                to="/admin"
+                className={navLinkClass}
+                onClick={() => setMenuOpen(false)}
+              >
+                Admin
+              </NavLink>
+            )}
           </nav>
           <div className="pt-3 border-t border-neutral-200">
             {user ? (

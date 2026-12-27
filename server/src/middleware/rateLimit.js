@@ -41,3 +41,31 @@ export function createClaimRateLimiter(env) {
     },
   });
 }
+
+export function createVisualSearchRateLimiter(env) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 10,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => env.NODE_ENV === 'test',
+    message: {
+      error: 'Too many visual search requests, please try again later',
+      code: 'RATE_LIMITED',
+    },
+  });
+}
+
+export function createAnalyzeDraftRateLimiter(env) {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 15,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: () => env.NODE_ENV === 'test',
+    message: {
+      error: 'Too many draft analysis requests, please try again later',
+      code: 'RATE_LIMITED',
+    },
+  });
+}

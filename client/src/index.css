@@ -183,8 +183,37 @@ html.dark .text-blue-900 {
 }
 
 .font-mono-tabular {
-  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+
+  .printable-poster,
+  .printable-poster * {
+    visibility: visible;
+  }
+
+  .printable-poster {
+    position: fixed;
+    inset: 0;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 720px;
+    background: #ffffff !important;
+    color: #111315 !important;
+    border: 2px solid #111315 !important;
+    box-shadow: none !important;
+    padding: 2rem !important;
+    z-index: 9999;
+  }
+
+  .no-print {
+    display: none !important;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

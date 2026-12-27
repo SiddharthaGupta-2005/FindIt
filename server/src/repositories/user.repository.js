@@ -10,12 +10,15 @@ export function toSafeUser(user) {
   };
 }
 
-export async function upsertGoogleUser(prisma, { googleSub, email, name, avatarUrl }) {
+export async function upsertGoogleUser(
+  prisma,
+  { googleSub, email, name, avatarUrl, role = 'student' }
+) {
   try {
     return await prisma.user.upsert({
       where: { googleSub },
-      update: { name, avatarUrl, email },
-      create: { googleSub, email, name, avatarUrl },
+      update: { name, avatarUrl, email, ...(role === 'admin' ? { role: 'admin' } : {}) },
+      create: { googleSub, email, name, avatarUrl, role },
     });
   } catch (err) {
     if (err?.code === 'P2002') {
@@ -25,7 +28,12 @@ export async function upsertGoogleUser(prisma, { googleSub, email, name, avatarU
       if (existingByEmail) {
         return prisma.user.update({
           where: { id: existingByEmail.id },
-          data: { googleSub, name, avatarUrl },
+          data: {
+            googleSub,
+            name,
+            avatarUrl,
+            ...(role === 'admin' ? { role: 'admin' } : {}),
+          },
         });
       }
     }

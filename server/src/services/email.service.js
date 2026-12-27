@@ -180,10 +180,67 @@ export function createEmailService(env) {
     return safeSendMail({ to: toEmail, subject, text, html });
   }
 
+  async function sendClarificationRequestedNotification({
+    toEmail,
+    claimantName,
+    itemTitle,
+    question,
+    itemId,
+  }) {
+    const link = `${clientUrl}/items/${itemId}`;
+    const subject = `Question about your claim for "${itemTitle}"`;
+    const text = [
+      `Hi ${claimantName},`,
+      '',
+      `The finder asked one follow-up question regarding "${itemTitle}":`,
+      question,
+      `Reply on FindIt: ${link}`,
+    ].join('\n');
+
+    const html = `
+      <p>Hi ${escapeHtml(claimantName)},</p>
+      <p>The finder asked one follow-up question regarding <strong>${escapeHtml(itemTitle)}</strong>:</p>
+      <blockquote>${escapeHtml(question)}</blockquote>
+      <p><a href="${escapeHtml(link)}">Reply on FindIt</a></p>
+    `.trim();
+
+    return safeSendMail({ to: toEmail, subject, text, html });
+  }
+
+  async function sendClarificationRepliedNotification({
+    toEmail,
+    finderName,
+    claimantName,
+    itemTitle,
+    answer,
+    itemId,
+  }) {
+    const link = `${clientUrl}/items/${itemId}`;
+    const subject = `Clarification reply received for "${itemTitle}"`;
+    const text = [
+      `Hi ${finderName},`,
+      '',
+      `${claimantName} replied to your follow-up question for "${itemTitle}":`,
+      answer,
+      `Review claim on FindIt: ${link}`,
+    ].join('\n');
+
+    const html = `
+      <p>Hi ${escapeHtml(finderName)},</p>
+      <p><strong>${escapeHtml(claimantName)}</strong> replied to your follow-up question for <strong>${escapeHtml(itemTitle)}</strong>:</p>
+      <blockquote>${escapeHtml(answer)}</blockquote>
+      <p><a href="${escapeHtml(link)}">Review claim on FindIt</a></p>
+    `.trim();
+
+    return safeSendMail({ to: toEmail, subject, text, html });
+  }
+
   return {
     sendMatchNotification,
     sendNewClaimNotification,
     sendClaimApprovedNotification,
     sendClaimRejectedNotification,
+    sendClarificationRequestedNotification,
+    sendClarificationRepliedNotification,
   };
 }

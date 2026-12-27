@@ -30,11 +30,16 @@ export function createAuthController({ prisma, verifyGoogleToken, env }) {
         }
       }
 
+      const role = Array.isArray(env.ADMIN_EMAILS) && env.ADMIN_EMAILS.includes(normalizedEmail)
+        ? 'admin'
+        : 'student';
+
       const user = await upsertGoogleUser(prisma, {
         googleSub: profile.sub,
         email: normalizedEmail,
         name: profile.name || normalizedEmail,
         avatarUrl: profile.picture ?? null,
+        role,
       });
 
       const token = signAuthToken(user, env);

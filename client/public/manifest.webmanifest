@@ -1,0 +1,17 @@
+{
+  "name": "FindIt Campus",
+  "short_name": "FindIt",
+  "description": "Campus lost and found with AI visual matching and zero-trust handoff verification.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f6f7f8",
+  "theme_color": "#171717",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

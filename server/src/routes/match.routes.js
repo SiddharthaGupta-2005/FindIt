@@ -10,6 +10,9 @@ const uuidParamSchema = z.object({
 
 const dismissMatchBodySchema = z.object({
   status: z.enum(['dismissed']),
+  dismissReason: z
+    .enum(['wrong_color', 'different_item', 'wrong_location', 'already_resolved', 'other'])
+    .optional(),
 });
 
 export function createMatchRouter({ prisma, env }) {

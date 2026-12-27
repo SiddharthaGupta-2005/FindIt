@@ -1,15 +1,22 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
-import { itemsApi } from '../lib/api.js';
+import { itemsApi, statsApi } from '../lib/api.js';
+import { getZoneLabel } from '../lib/campusZones.js';
+import { CampusZoneMap } from '../components/CampusZoneMap.jsx';
 import { FilterBar } from '../components/FilterBar.jsx';
 import { ItemCard } from '../components/ItemCard.jsx';
+import { VisualSearchModal } from '../components/VisualSearchModal.jsx';
 
 const PAGE_LIMIT = 12;
 
 export function FeedPage() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const searchInputRef = useRef(null);
+
   const [items, setItems] = useState([]);
+  const [mapItems, setMapItems] = useState([]);
+  const [stats, setStats] = useState(null);
   const [pagination, setPagination] = useState({
     page: 1,
     limit: PAGE_LIMIT,
@@ -18,10 +25,13 @@ export function FeedPage() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [viewMode, setViewMode] = useState('grid');
+  const [showVisualSearch, setShowVisualSearch] = useState(false);
 
   const rawType = searchParams.get('type');
   const type = rawType === 'found' ? 'found' : 'lost';
   const category = searchParams.get('category') || '';
+  const zoneId = searchParams.get('zoneId') || '';
   const status = searchParams.get('status') || 'open';
   const q = searchParams.get('q') || '';
   const page = Math.max(1, Number.parseInt(searchParams.get('page') || '1', 10) || 1);
@@ -48,6 +58,37 @@ export function FeedPage() {
     [searchParams, setSearchParams]
   );
 
+  // `/` shortcut focuses the search input
+  useEffect(() => {
+    function handleKeyDown(event) {
+      if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+      const target = event.target;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target?.isContentEditable) {
+        return;
+      }
+      event.preventDefault();
+      searchInputRef.current?.focus();
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    statsApi
+      .public(controller.signal)
+      .then((data) => {
+        if (data && typeof data.openCount === 'number') {
+          setStats(data);
+        }
+      })
+      .catch(() => {
+        // Non-critical stats strip
+      });
+    return () => controller.abort();
+  }, []);
+
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -58,6 +99,7 @@ export function FeedPage() {
         {
           type,
           category: category || undefined,
+          zoneId: zoneId || undefined,
           status,
           q: q || undefined,
           page,
@@ -82,7 +124,17 @@ export function FeedPage() {
       });
 
     return () => controller.abort();
-  }, [type, category, status, q, page]);
+  }, [type, category, zoneId, status, q, page]);
+
+  useEffect(() => {
+    if (viewMode !== 'map') return undefined;
+    const controller = new AbortController();
+    itemsApi
+      .list({ status: 'open', limit: 50 }, controller.signal)
+      .then((data) => setMapItems(data?.items || []))
+      .catch(() => {});
+    return () => controller.abort();
+  }, [viewMode]);
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
@@ -105,15 +157,56 @@ export function FeedPage() {
         </Link>
       </div>
 
+      {stats && (
+        <section
+          aria-label="Campus impact stats"
+          className="mt-5 grid grid-cols-3 gap-3 sm:gap-4"
+        >
+          <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3">
+            <p className="font-mono-tabular text-[1.25rem] font-bold text-neutral-900">
+              {stats.returnedCount}
+            </p>
+            <p className="text-[0.75rem] text-neutral-600">Returned</p>
+          </div>
+          <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3">
+            <p className="font-mono-tabular text-[1.25rem] font-bold text-neutral-900">
+              {stats.openCount}
+            </p>
+            <p className="text-[0.75rem] text-neutral-600">Open reports</p>
+          </div>
+          <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3">
+            <p className="font-mono-tabular text-[1.25rem] font-bold text-accent">
+              {stats.activeMatchesCount}
+            </p>
+            <p className="text-[0.75rem] text-neutral-600">AI matches</p>
+          </div>
+        </section>
+      )}
+
       <section className="mt-6" aria-label="Filter items">
         <FilterBar
           type={type}
           category={category}
           status={status}
+          zoneId={zoneId}
           q={q}
+          viewMode={viewMode}
+          onViewModeChange={setViewMode}
+          onOpenVisualSearch={() => setShowVisualSearch(true)}
+          searchInputRef={searchInputRef}
           onChange={updateFilters}
         />
       </section>
+
+      {viewMode === 'map' && (
+        <section className="mt-6" aria-label="Campus map view">
+          <CampusZoneMap
+            items={mapItems.length > 0 ? mapItems : items}
+            selectedZoneId={zoneId}
+            onSelectZone={(nextZone) => updateFilters({ zoneId: nextZone, page: 1 })}
+          />
+        </section>
+      )}
 
       <section className="mt-6" aria-label="Item listings">
         {error && (
@@ -165,6 +258,7 @@ export function FeedPage() {
             <div className="mb-3 flex items-center justify-between text-[0.8125rem] text-neutral-600">
               <span className="font-mono-tabular">
                 {pagination.total} {pagination.total === 1 ? 'item' : 'items'}
+                {zoneId ? ` in ${getZoneLabel(zoneId)}` : ''}
               </span>
               {pagination.totalPages > 1 && (
                 <span className="font-mono-tabular">
@@ -207,6 +301,10 @@ export function FeedPage() {
           </>
         )}
       </section>
+
+      {showVisualSearch && (
+        <VisualSearchModal onClose={() => setShowVisualSearch(false)} />
+      )}
     </main>
   );
 }

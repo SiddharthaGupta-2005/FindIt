@@ -68,8 +68,21 @@ const envSchema = z
     CLOUDINARY_CLOUD_NAME: z.string().optional(),
     CLOUDINARY_API_KEY: z.string().optional(),
     CLOUDINARY_API_SECRET: z.string().optional(),
-    MATCH_SIMILARITY_THRESHOLD: z.coerce.number().min(0).max(1).default(0.72),
+    MATCH_SIMILARITY_THRESHOLD: z.coerce.number().min(0).max(1).default(0.55),
     MATCH_MAX_RESULTS: z.coerce.number().int().min(1).max(20).default(5),
+    ADMIN_EMAILS: z
+      .string()
+      .optional()
+      .default('')
+      .transform((value) =>
+        value
+          .split(',')
+          .map((email) => email.trim().toLowerCase())
+          .filter(Boolean)
+      ),
+    JOB_POLL_INTERVAL_MS: z.coerce.number().int().positive().default(3000),
+    SUBPROCESS_MAX_OLD_SPACE_MB: z.coerce.number().int().positive().default(256),
+    HANDOFF_ENCRYPTION_KEY: z.string().optional().default(''),
     CLIENT_URL: z.string().url().default('http://localhost:5173'),
     SMTP_HOST: z.string().optional().default(''),
     SMTP_PORT: z.coerce.number().int().positive().default(587),

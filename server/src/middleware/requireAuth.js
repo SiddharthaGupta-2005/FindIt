@@ -28,3 +28,26 @@ export function createRequireAuth({ prisma, env }) {
     }
   };
 }
+
+export function createOptionalAuth({ prisma, env }) {
+  return async (req, _res, next) => {
+    try {
+      const token = req.cookies?.[AUTH_COOKIE_NAME];
+      if (!token) {
+        return next();
+      }
+      const payload = verifyAuthToken(token, env);
+      const userId = payload?.sub;
+      if (!userId || typeof userId !== 'string') {
+        return next();
+      }
+      const user = await findUserById(prisma, userId);
+      if (user) {
+        req.user = toSafeUser(user);
+      }
+      return next();
+    } catch {
+      return next();
+    }
+  };
+}

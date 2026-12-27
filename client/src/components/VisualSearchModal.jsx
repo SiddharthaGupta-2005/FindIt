@@ -1,0 +1,200 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, Camera, Loader2, Package, X } from 'lucide-react';
+import { itemsApi } from '../lib/api.js';
+import { compressAndStripExif } from '../lib/compressImage.js';
+import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_RAW_IMAGE_BYTES } from '../lib/constants.js';
+import { StatusBadge } from './StatusBadge.jsx';
+
+export function VisualSearchModal({ onClose }) {
+  const inputRef = useRef(null);
+  const [results, setResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const [error, setError] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
+  const [searched, setSearched] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e) {
+      if (e.key === 'Escape') onClose?.();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  async function handleFileSelect(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
+      setError('Only JPEG, PNG, and WebP images are supported.');
+      return;
+    }
+    if (file.size > MAX_RAW_IMAGE_BYTES) {
+      setError('Please pick an image smaller than 15 MB.');
+      return;
+    }
+
+    setError('');
+    setSearching(true);
+    setSearched(false);
+
+    try {
+      const compressed = await compressAndStripExif(file, {
+        maxDimension: 1200,
+        quality: 0.82,
+      });
+
+      if (compressed.compressedBytes > MAX_IMAGE_BYTES) {
+        setError('Compressed image still exceeds 4 MB.');
+        return;
+      }
+
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(URL.createObjectURL(compressed.file));
+
+      const formData = new FormData();
+      formData.append('image', compressed.file);
+      const data = await itemsApi.visualSearch(formData);
+      setResults(data?.items || []);
+      setSearched(true);
+    } catch (err) {
+      setError(err?.message || 'Visual search failed. Please try again.');
+    } finally {
+      setSearching(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  }
+
+  return (
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="visual-search-title"
+      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+    >
+      <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+        <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2">
+            <Camera className="w-4 h-4 text-accent" aria-hidden="true" />
+            <h2
+              id="visual-search-title"
+              className="text-[1.0625rem] font-semibold text-neutral-900"
+            >
+              Search by photo
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close visual search"
+            className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="p-5 overflow-auto space-y-4">
+          <label
+            htmlFor="visual-search-input"
+            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 cursor-pointer hover:border-accent hover:bg-accent-subtle/40 transition-colors"
+          >
+            {previewUrl ? (
+              <img
+                src={previewUrl}
+                alt="Query preview"
+                className="w-28 h-20 object-cover rounded-lg border border-neutral-200"
+              />
+            ) : (
+              <Camera className="w-6 h-6 text-neutral-500" aria-hidden="true" />
+            )}
+            <span className="text-[0.875rem] font-medium text-neutral-800">
+              {searching ? 'Finding visually similar items...' : 'Upload a photo to match open items'}
+            </span>
+            <span className="text-[0.75rem] text-neutral-600">
+              Processed in memory only — never saved to Cloudinary or the database.
+            </span>
+          </label>
+          <input
+            ref={inputRef}
+            id="visual-search-input"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={handleFileSelect}
+            disabled={searching}
+            className="sr-only"
+          />
+
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[0.8125rem] text-rose-800"
+            >
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
+
+          {searching && (
+            <div className="flex items-center justify-center gap-2 py-4 text-[0.875rem] text-neutral-600">
+              <Loader2 className="w-4 h-4 animate-spin text-accent" aria-hidden="true" />
+              <span>Running CLIP + CIELAB similarity search...</span>
+            </div>
+          )}
+
+          {!searching && searched && results.length === 0 && (
+            <p className="text-center text-[0.875rem] text-neutral-600 py-6">
+              No visually similar open items found yet.
+            </p>
+          )}
+
+          {!searching && results.length > 0 && (
+            <ul className="divide-y divide-neutral-200 border border-neutral-200 rounded-xl overflow-hidden">
+              {results.map((item) => (
+                <li key={item.id}>
+                  <Link
+                    to={`/items/${item.id}`}
+                    onClick={onClose}
+                    className="flex items-center gap-3 p-3 hover:bg-neutral-50 transition-colors"
+                  >
+                    <div className="w-14 h-14 shrink-0 rounded-lg bg-neutral-100 border border-neutral-200 overflow-hidden flex items-center justify-center">
+                      {item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={item.title}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <Package className="w-5 h-5 text-neutral-400" aria-hidden="true" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[0.9375rem] font-medium text-neutral-900 truncate">
+                        {item.title}
+                      </p>
+                      <p className="text-[0.75rem] text-neutral-600 truncate mt-0.5">
+                        {item.location}
+                      </p>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0">
+                      <span className="inline-flex items-center rounded-full border border-accent bg-accent-subtle text-accent px-2 py-0.5 font-mono-tabular text-[0.7rem] font-semibold">
+                        {Math.round((item.similarityScore || 0) * 100)}%
+                      </span>
+                      <StatusBadge value={item.type} />
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

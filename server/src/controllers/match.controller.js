@@ -52,6 +52,17 @@ export function createMatchController({ prisma }) {
       }
 
       const match = await updateMatchStatus(prisma, existing.id, req.body.status);
+
+      if (req.body.dismissReason) {
+        await prisma.matchFeedback.create({
+          data: {
+            matchId: existing.id,
+            userId: req.user.id,
+            reason: req.body.dismissReason,
+          },
+        });
+      }
+
       return res.status(200).json({ match });
     } catch (err) {
       return next(err);

@@ -25,7 +25,7 @@ export async function findActiveClaimByItemAndUser(prisma, itemId, claimantId) {
     where: {
       itemId,
       claimantId,
-      status: { in: ['pending', 'approved'] },
+      status: { in: ['pending', 'needs_info', 'approved'] },
     },
   });
 }

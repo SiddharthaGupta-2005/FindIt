@@ -5,6 +5,7 @@ import { Navbar } from './components/Navbar.jsx';
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
 import { ToastProvider } from './components/ToastProvider.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
+import { AdminPage } from './pages/AdminPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { FeedPage } from './pages/FeedPage.jsx';
 import { ItemDetailPage } from './pages/ItemDetailPage.jsx';
@@ -41,6 +42,14 @@ export function App() {
                       element={
                         <ProtectedRoute>
                           <DashboardPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin"
+                      element={
+                        <ProtectedRoute>
+                          <AdminPage />
                         </ProtectedRoute>
                       }
                     />

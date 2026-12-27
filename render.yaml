@@ -15,7 +15,7 @@ services:
       - key: TRUST_PROXY
         value: "1"
       - key: COOKIE_SAME_SITE
-        value: none
+        value: lax
       - key: DATABASE_URL
         sync: false
       - key: JWT_SECRET
@@ -23,6 +23,8 @@ services:
       - key: GOOGLE_CLIENT_ID
         sync: false
       - key: ALLOWED_EMAIL_DOMAINS
+        sync: false
+      - key: ADMIN_EMAILS
         sync: false
       - key: CLIENT_ORIGIN
         sync: false
@@ -35,7 +37,7 @@ services:
       - key: CLOUDINARY_API_SECRET
         sync: false
       - key: MATCH_SIMILARITY_THRESHOLD
-        value: "0.72"
+        value: "0.55"
       - key: MATCH_MAX_RESULTS
         value: "5"
       - key: SMTP_HOST

@@ -33,6 +33,32 @@ export function createClaimController({ claimService }) {
     }
   }
 
+  async function requestClarification(req, res, next) {
+    try {
+      const claim = await claimService.requestClarification({
+        claimId: req.params.id,
+        finderId: req.user.id,
+        question: req.body.question,
+      });
+      return res.status(200).json({ claim });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async function replyClarification(req, res, next) {
+    try {
+      const claim = await claimService.replyClarification({
+        claimId: req.params.id,
+        claimantId: req.user.id,
+        answer: req.body.answer,
+      });
+      return res.status(200).json({ claim });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
   async function reviewClaim(req, res, next) {
     try {
       const claim = await claimService.reviewClaim({
@@ -41,6 +67,19 @@ export function createClaimController({ claimService }) {
         status: req.body.status,
       });
       return res.status(200).json({ claim });
+    } catch (err) {
+      return next(err);
+    }
+  }
+
+  async function confirmHandoff(req, res, next) {
+    try {
+      const result = await claimService.confirmHandoff({
+        itemId: req.params.id,
+        finderId: req.user.id,
+        code: req.body.code,
+      });
+      return res.status(200).json(result);
     } catch (err) {
       return next(err);
     }
@@ -62,7 +101,10 @@ export function createClaimController({ claimService }) {
     createClaim,
     listItemClaims,
     listMyClaims,
+    requestClarification,
+    replyClarification,
     reviewClaim,
+    confirmHandoff,
     resolveItem,
   };
 }

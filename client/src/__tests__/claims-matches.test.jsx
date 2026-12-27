@@ -103,6 +103,7 @@ describe('Dashboard matches dismiss flow', () => {
     });
 
     await user.click(screen.getByRole('button', { name: /^dismiss$/i }));
+    await user.click(screen.getByRole('button', { name: /^skip$/i }));
 
     await waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(

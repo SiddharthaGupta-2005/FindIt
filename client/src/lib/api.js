@@ -73,6 +73,30 @@ export const itemsApi = {
   getById: (id, signal) => apiRequest(`/api/items/${id}`, { signal }),
   create: (formData) =>
     apiRequest('/api/items', { method: 'POST', body: formData, isFormData: true }),
+  update: (id, body) =>
+    apiRequest(`/api/items/${id}`, { method: 'PATCH', body }),
+  timeline: (id, signal) => apiRequest(`/api/items/${id}/timeline`, { signal }),
+  visualSearch: (formData, signal) =>
+    apiRequest('/api/items/search/visual', {
+      method: 'POST',
+      body: formData,
+      isFormData: true,
+      signal,
+    }),
+  analyzeDraft: (formData, signal) =>
+    apiRequest('/api/items/analyze-draft', {
+      method: 'POST',
+      body: formData,
+      isFormData: true,
+      signal,
+    }),
+  confirmHandoff: (id, code) =>
+    apiRequest(`/api/items/${id}/confirm-handoff`, {
+      method: 'POST',
+      body: { code },
+    }),
+  report: (id, body) =>
+    apiRequest(`/api/items/${id}/report`, { method: 'POST', body }),
   remove: (id) => apiRequest(`/api/items/${id}`, { method: 'DELETE' }),
   resolve: (id) => apiRequest(`/api/items/${id}/resolve`, { method: 'PATCH' }),
 };
@@ -80,10 +104,10 @@ export const itemsApi = {
 export const matchesApi = {
   listMine: (signal) => apiRequest('/api/matches', { signal }),
   listForItem: (itemId, signal) => apiRequest(`/api/items/${itemId}/matches`, { signal }),
-  dismiss: (matchId) =>
+  dismiss: (matchId, dismissReason) =>
     apiRequest(`/api/matches/${matchId}`, {
       method: 'PATCH',
-      body: { status: 'dismissed' },
+      body: dismissReason ? { status: 'dismissed', dismissReason } : { status: 'dismissed' },
     }),
 };
 
@@ -95,9 +119,41 @@ export const claimsApi = {
     }),
   listForItem: (itemId, signal) => apiRequest(`/api/items/${itemId}/claims`, { signal }),
   listMine: (signal) => apiRequest('/api/claims/mine', { signal }),
+  clarify: (claimId, question) =>
+    apiRequest(`/api/claims/${claimId}/clarify`, {
+      method: 'POST',
+      body: { question },
+    }),
+  reply: (claimId, answer) =>
+    apiRequest(`/api/claims/${claimId}/reply`, {
+      method: 'POST',
+      body: { answer },
+    }),
   review: (claimId, status) =>
     apiRequest(`/api/claims/${claimId}`, {
       method: 'PATCH',
       body: { status },
+    }),
+};
+
+export const notificationsApi = {
+  list: (signal) => apiRequest('/api/notifications', { signal }),
+  markRead: (id) => apiRequest(`/api/notifications/${id}/read`, { method: 'PATCH' }),
+  markAllRead: () => apiRequest('/api/notifications/read-all', { method: 'PATCH' }),
+};
+
+export const statsApi = {
+  public: (signal) => apiRequest('/api/stats/public', { signal }),
+};
+
+export const adminApi = {
+  metrics: (signal) => apiRequest('/api/admin/metrics', { signal }),
+  jobs: (signal) => apiRequest('/api/admin/jobs', { signal }),
+  retryJob: (id) => apiRequest(`/api/admin/jobs/${id}/retry`, { method: 'POST' }),
+  reports: (signal) => apiRequest('/api/admin/reports', { signal }),
+  resolveReport: (id, action) =>
+    apiRequest(`/api/admin/reports/${id}`, {
+      method: 'PATCH',
+      body: { action },
     }),
 };

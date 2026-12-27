@@ -1,0 +1,121 @@
+import { useEffect, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Bell, CheckCheck } from 'lucide-react';
+import { useNotifications } from '../hooks/useNotifications.js';
+import { formatShortDate } from '../lib/constants.js';
+
+export function NotificationBell({
+  user,
+  notifications: externalNotifications,
+  unreadCount: externalUnreadCount,
+  markRead: externalMarkRead,
+  markAllRead: externalMarkAllRead,
+}) {
+  const navigate = useNavigate();
+  const containerRef = useRef(null);
+  const [open, setOpen] = useState(false);
+  const useExternal = externalNotifications !== undefined;
+  const hookState = useNotifications(useExternal ? null : user);
+
+  const notifications = useExternal ? externalNotifications : hookState.notifications;
+  const unreadCount = useExternal ? (externalUnreadCount ?? 0) : hookState.unreadCount;
+  const markRead = useExternal ? externalMarkRead : hookState.markRead;
+  const markAllRead = useExternal ? externalMarkAllRead : hookState.markAllRead;
+
+  useEffect(() => {
+    function handleOutside(event) {
+      if (containerRef.current && !containerRef.current.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleOutside);
+    return () => document.removeEventListener('mousedown', handleOutside);
+  }, []);
+
+  if (!user) return null;
+
+  async function handleSelect(notification) {
+    if (!notification.readAt) {
+      await markRead(notification.id);
+    }
+    setOpen(false);
+    if (notification.link) {
+      navigate(notification.link);
+    }
+  }
+
+  return (
+    <div ref={containerRef} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((prev) => !prev)}
+        aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
+        aria-expanded={open}
+        className="relative inline-flex items-center justify-center p-2 rounded-lg border border-neutral-300 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
+      >
+        <Bell className="w-4 h-4" aria-hidden="true" />
+        {unreadCount > 0 && (
+          <span
+            data-testid="unread-badge"
+            className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white font-mono-tabular text-[0.65rem] font-bold flex items-center justify-center"
+          >
+            {unreadCount > 9 ? '9+' : unreadCount}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div
+          role="menu"
+          className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white border border-neutral-200 rounded-2xl shadow-xl overflow-hidden z-50"
+        >
+          <div className="px-4 py-3 border-b border-neutral-200 flex items-center justify-between gap-2">
+            <span className="text-[0.875rem] font-semibold text-neutral-900">
+              Notifications
+            </span>
+            {unreadCount > 0 && (
+              <button
+                type="button"
+                onClick={markAllRead}
+                className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-accent hover:underline"
+              >
+                <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
+                Mark all read
+              </button>
+            )}
+          </div>
+
+          {notifications.length === 0 ? (
+            <p className="px-4 py-8 text-center text-[0.8125rem] text-neutral-500">
+              No notifications yet.
+            </p>
+          ) : (
+            <ul className="max-h-80 overflow-y-auto divide-y divide-neutral-200">
+              {notifications.map((n) => (
+                <li key={n.id}>
+                  <button
+                    type="button"
+                    onClick={() => handleSelect(n)}
+                    className={`w-full text-left px-4 py-3 hover:bg-neutral-50 transition-colors ${
+                      n.readAt ? 'opacity-75' : 'bg-accent-subtle/40'
+                    }`}
+                  >
+                    <p className="text-[0.8125rem] font-semibold text-neutral-900">
+                      {n.title}
+                    </p>
+                    <p className="text-[0.75rem] text-neutral-600 mt-0.5 line-clamp-2">
+                      {n.body}
+                    </p>
+                    <p className="font-mono-tabular text-[0.7rem] text-neutral-500 mt-1">
+                      {formatShortDate(n.createdAt)}
+                    </p>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -6,7 +6,7 @@ generator client {
 datasource db {
   provider   = "postgresql"
   url        = env("DATABASE_URL")
-  extensions = [pgvector(map: "vector"), pgcrypto]
+  extensions = [pgvector(map: "vector"), pgcrypto, pg_trgm]
 }
 
 enum ItemType {
@@ -21,16 +21,38 @@ enum ItemStatus {
   archived
 }
 
+enum EmbeddingStatus {
+  pending
+  processing
+  ready
+  failed
+}
+
 enum MatchStatus {
   suggested
   dismissed
   confirmed
 }
 
+enum ConfidenceTier {
+  strong
+  likely
+  possible
+}
+
 enum ClaimStatus {
   pending
+  needs_info
   approved
   rejected
+}
+
+enum JobStatus {
+  pending
+  processing
+  completed
+  failed
+  dead
 }
 
 model User {
@@ -43,8 +65,12 @@ model User {
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  items  Item[]
-  claims Claim[]
+  items         Item[]
+  claims        Claim[]
+  matchFeedback MatchFeedback[]
+  itemEvents    ItemEvent[]
+  notifications Notification[]
+  itemReports   ItemReport[]
 
   @@map("users")
 }
@@ -62,13 +88,23 @@ model Item {
   verificationQuestion String?                     @map("verification_question")
   status               ItemStatus                  @default(open)
   embedding            Unsupported("vector(512)")?
+  imageEmbedding       Unsupported("vector(512)")? @map("image_embedding")
+  textEmbedding        Unsupported("vector(512)")? @map("text_embedding")
+  colorSignature       Json?                       @map("color_signature")
+  zoneId               String?                     @map("zone_id")
+  occurredAt           DateTime?                   @map("occurred_at")
+  embeddingStatus      EmbeddingStatus             @default(pending) @map("embedding_status")
+  embeddingError       String?                     @map("embedding_error")
+  quarantined          Boolean                     @default(false)
   createdAt            DateTime                    @default(now()) @map("created_at")
   updatedAt            DateTime                    @updatedAt @map("updated_at")
 
-  user         User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  lostMatches  Match[] @relation("LostItemMatches")
-  foundMatches Match[] @relation("FoundItemMatches")
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  lostMatches  Match[]      @relation("LostItemMatches")
+  foundMatches Match[]      @relation("FoundItemMatches")
   claims       Claim[]
+  events       ItemEvent[]
+  reports      ItemReport[]
 
   @@index([type, status])
   @@index([userId])
@@ -76,29 +112,39 @@ model Item {
 }
 
 model Match {
-  id              String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  lostItemId      String      @map("lost_item_id") @db.Uuid
-  foundItemId     String      @map("found_item_id") @db.Uuid
-  similarityScore Float       @map("similarity_score")
-  status          MatchStatus @default(suggested)
-  notifiedAt      DateTime?   @map("notified_at")
-  createdAt       DateTime    @default(now()) @map("created_at")
+  id              String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  lostItemId      String         @map("lost_item_id") @db.Uuid
+  foundItemId     String         @map("found_item_id") @db.Uuid
+  similarityScore Float          @map("similarity_score")
+  status          MatchStatus    @default(suggested)
+  matchReasons    Json?          @map("match_reasons")
+  confidenceTier  ConfidenceTier @default(possible) @map("confidence_tier")
+  notifiedAt      DateTime?      @map("notified_at")
+  createdAt       DateTime       @default(now()) @map("created_at")
 
-  lostItem  Item @relation("LostItemMatches", fields: [lostItemId], references: [id], onDelete: Cascade)
-  foundItem Item @relation("FoundItemMatches", fields: [foundItemId], references: [id], onDelete: Cascade)
+  lostItem  Item            @relation("LostItemMatches", fields: [lostItemId], references: [id], onDelete: Cascade)
+  foundItem Item            @relation("FoundItemMatches", fields: [foundItemId], references: [id], onDelete: Cascade)
+  feedback  MatchFeedback[]
 
   @@unique([lostItemId, foundItemId])
   @@map("matches")
 }
 
 model Claim {
-  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  itemId     String      @map("item_id") @db.Uuid
-  claimantId String      @map("claimant_id") @db.Uuid
-  answer     String
-  status     ClaimStatus @default(pending)
-  createdAt  DateTime    @default(now()) @map("created_at")
-  reviewedAt DateTime?   @map("reviewed_at")
+  id                       String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itemId                   String      @map("item_id") @db.Uuid
+  claimantId               String      @map("claimant_id") @db.Uuid
+  answer                   String
+  status                   ClaimStatus @default(pending)
+  clarificationQuestion    String?     @map("clarification_question")
+  clarificationAnswer      String?     @map("clarification_answer")
+  clarificationRequestedAt DateTime?   @map("clarification_requested_at")
+  handoffCodeHash          String?     @map("handoff_code_hash")
+  handoffCodeEnc           String?     @map("handoff_code_enc")
+  handoffAttempts          Int         @default(0) @map("handoff_attempts")
+  handoffVerifiedAt        DateTime?   @map("handoff_verified_at")
+  createdAt                DateTime    @default(now()) @map("created_at")
+  reviewedAt               DateTime?   @map("reviewed_at")
 
   item     Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
   claimant User @relation(fields: [claimantId], references: [id], onDelete: Cascade)
@@ -106,4 +152,81 @@ model Claim {
   @@index([itemId])
   @@index([claimantId])
   @@map("claims")
+}
+
+model BackgroundJob {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  type        String
+  payload     Json
+  status      JobStatus @default(pending)
+  attempts    Int       @default(0)
+  maxAttempts Int       @default(3) @map("max_attempts")
+  runAfter    DateTime  @default(now()) @map("run_after")
+  lockedAt    DateTime? @map("locked_at")
+  lastError   String?   @map("last_error")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@map("background_jobs")
+}
+
+model MatchFeedback {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  matchId   String   @map("match_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  reason    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  match Match @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([matchId])
+  @@map("match_feedback")
+}
+
+model ItemEvent {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itemId    String   @map("item_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  eventType String   @map("event_type")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  item  Item  @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([itemId])
+  @@map("item_events")
+}
+
+model Notification {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  type      String
+  title     String
+  body      String
+  link      String?
+  readAt    DateTime? @map("read_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+model ItemReport {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  itemId     String   @map("item_id") @db.Uuid
+  reporterId String   @map("reporter_id") @db.Uuid
+  reason     String
+  notes      String?
+  status     String   @default("open")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  item     Item @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  reporter User @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+
+  @@unique([itemId, reporterId])
+  @@map("item_reports")
 }

@@ -1,22 +1,20 @@
-# FindIt
+# FindIt v2.0
 
-FindIt is an AI-matched campus lost-and-found web application. Students sign in with Google, report lost or found items with optional photos, and the backend uses CLIP 512-dimensional embeddings in PostgreSQL (`pgvector`) to surface likely matches automatically while keeping contact emails private behind a verification-question claim workflow.
+FindIt is a **\$0-forever** campus lost-and-found platform powered by dual-modality CLIP embeddings, **4-Signal Reciprocal Rank Fusion (RRF)** matching, an OOM-proof PostgreSQL job queue with isolated ML subprocesses, client-side privacy/EXIF redaction, and zero-trust cryptographic handoff verification.
 
-## Key Features
+## Architecture Overview
 
-- **Google Sign-In + `httpOnly` JWT Sessions:** Server-side Google ID token verification (`google-auth-library`), verified-email enforcement, optional campus domain restriction (`ALLOWED_EMAIL_DOMAINS`), and 7-day HS256 JWT stored in an `httpOnly` cookie (`findit_token`).
-- **Photo Uploads + Magic-Byte Hardening:** In-memory Multer uploads (5 MB cap, MIME allowlist + JPEG/PNG/WebP magic-byte verification) streamed to Cloudinary (`findit/items`).
-- **CLIP Multimodal AI Matching:** Generates normalized 512-dim embeddings via `@huggingface/transformers` (`Xenova/clip-vit-base-patch32`) from images or text, stored in PostgreSQL `vector(512)` with an HNSW cosine-similarity index (`idx_items_embedding_hnsw`).
-- **Verification-Question Privacy Gate:** Contact emails stay hidden across public feeds, item details, match lists, and `pending`/`rejected` claims. Emails unlock mutually **only** when a claim is approved atomically inside a `FOR UPDATE` row-locked transaction.
-- **Email Notifications:** Non-blocking Nodemailer alerts for matches, new claims, approvals, and rejections (falls back to `jsonTransport` locally when `SMTP_HOST` is blank).
-- **Hardened Production Defaults:** `trust proxy`, strict comma-separated CORS allowlist, Helmet headers, global + auth + claim rate limiters, Zod validation, and centralized error handling.
+- **Frontend (`client/`):** React 18, Vite 6, Tailwind CSS, React Router v6, `@react-oauth/google`, `qrcode`, `JetBrains Mono` tabular numerals, installable PWA (`manifest.webmanifest`), deployed on **Vercel** with a first-party `/api/*` rewrite (`client/vercel.json`).
+- **Backend (`server/`):** Node.js 22 ESM, Express 4 (`createApp` DI factory), Prisma 6 ORM, PostgreSQL 16 + `pgvector` + `pg_trgm` + `pgcrypto` (Neon/Supabase compatible), Multer, Cloudinary, `sharp`, `@huggingface/transformers`, Nodemailer, deployed on **Render**.
+- **CI/CD (`.github/workflows/ci.yml`):** Automated GitHub Actions pipeline running `pgvector/pgvector:pg16`, idempotent migrations, server integration + security tests, the 30-case AI ablation eval, client Vitest suite, and Vite production build.
 
-## Architecture
+## Key v2.0 Capabilities
 
-- **Backend (`server/`):** Node.js 20+ ESM, Express 4 (`createApp` dependency-injection factory), Prisma 6 ORM, PostgreSQL 16 + `pgvector`, Multer, Cloudinary, Transformers.js, Nodemailer.
-- **Frontend (`client/`):** React 18, Vite 6, Tailwind CSS, React Router v6, `@react-oauth/google`, Lucide icons.
-- **Database (`docker-compose.yml`):** `pgvector/pgvector:pg16` hosting `findit_dev` and `findit_test` with `vector` and `pgcrypto` extensions.
-- **API Collections (`postman/`):** Day 1, Day 2, and Day 3 Postman collections.
+- **Durable Postgres Queue & Isolated ML Subprocess:** `background_jobs` queue using `SELECT ... FOR UPDATE SKIP LOCKED`, exponential backoff, dead-letter queue, and stale-lock reaper. Heavy CLIP ONNX inference runs inside a short-lived forked subprocess (`server/src/workers/embed-runner.js`, `--max-old-space-size=256`) coordinated by a singleton mutex so native heap is returned to Linux after each batch or one-shot task.
+- **Dual-Modality CLIP + 4-Signal RRF Matching:** Combines Visual HNSW (`image_embedding`), Text HNSW (`text_embedding`), `pg_trgm` lexical similarity, CIELAB $\Delta E_{76}$ color matching/conflict penalties, campus zone proximity (`campusZones.js`), category match, and temporal plausibility. Stores explainable `match_reasons` JSONB and `confidence_tier` (`strong` / `likely` / `possible`).
+- **Client-Side Privacy & Compression Studio:** Auto-compresses up to 15 MB phone photos under 4 MB while stripping EXIF GPS metadata, provides an interactive **Canvas PII Redaction/Blur Tool**, and offers **Auto-Fill from Photo** (zero-shot category + dominant colors + suggested verification question).
+- **1-Round Blind Clarification & Cryptographic Handoff:** Finders can ask one blind follow-up question (`needs_info` → `pending`) without exposing emails. Upon approval, claimants receive a 6-digit `AES-256-GCM`-encrypted PIN (and QR code) verified against its `HMAC-SHA256` hash (`timingSafeEqual`) with 5-attempt lockout protection.
+- **Campus Discovery, Posters & Ops:** Public recovery impact strip, **Search by Photo** (in-memory only), **Interactive SVG Campus Zone Map**, `/` search shortcut, **WhatsApp PNG (`1080×1350`) + printable QR flyers**, live **SSE notifications** with automatic 20s polling fallback, community abuse reporting (auto-quarantine at 3 open reports), and `/admin` ops console.
 
 ## Local Development Quickstart
 
@@ -26,7 +24,7 @@ FindIt is an AI-matched campus lost-and-found web application. Students sign in 
 docker compose up -d --wait
 ```
 
-> **Note:** On this repo's compose file, Postgres is mapped to host port **`5433`** (`5433:5432`) to avoid conflicting with a local Windows PostgreSQL service on `5432`.
+> Compose maps Postgres to host port **`5433`** (`5433:5432`) to avoid conflicting with a local Windows PostgreSQL service on `5432`.
 
 ### 2. Configure & Run Backend
 
@@ -36,10 +34,9 @@ npm install
 npm run db:generate
 npm run db:migrate
 npm run db:migrate:test
+npm run db:seed:demo
 npm run dev
 ```
-
-Update `server/.env` with real credentials for `GOOGLE_CLIENT_ID`, `JWT_SECRET` (32+ chars), `CLOUDINARY_*`, and optional `SMTP_*`.
 
 ### 3. Configure & Run Frontend
 
@@ -49,22 +46,20 @@ npm install
 npm run dev
 ```
 
-Set `VITE_GOOGLE_CLIENT_ID` in `client/.env` to match the backend's `GOOGLE_CLIENT_ID`. Vite runs on `http://localhost:5173` and proxies `/api` to `http://localhost:4000`.
-
-## Testing & Verification
+## Verification & Evaluation
 
 ```bash
-# Backend integration + security regression suites (node --test + Supertest)
+# Backend integration, queue, RRF, handoff, admin, and security tests
 cd server && npm test
 
-# Frontend unit & component tests (Vitest + React Testing Library)
+# 30-case AI ablation eval (Baseline Single-Vector vs. v2 4-Signal RRF)
+cd server && npm run eval:matching
+
+# Frontend unit & component tests
 cd client && npm test
 
 # Frontend production build
 cd client && npm run build
-
-# Live post-deploy smoke test
-cd server && npm run smoke -- https://your-api.onrender.com
 ```
 
-See [DEPLOYMENT.md](./DEPLOYMENT.md) for the step-by-step production deployment guide.
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for Vercel + Render + Postgres deployment instructions.

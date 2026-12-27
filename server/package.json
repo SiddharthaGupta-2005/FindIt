@@ -11,6 +11,8 @@
     "db:migrate:dev": "prisma migrate dev",
     "db:migrate:test": "node -e \"import('dotenv').then(d=>{d.config({path:'.env.test',override:true});import('child_process').then(cp=>cp.execSync('npx prisma migrate deploy',{stdio:'inherit',env:process.env}))})\"",
     "smoke": "node scripts/smoke-test.js",
+    "eval:matching": "node scripts/eval-matching.js",
+    "db:seed:demo": "node scripts/seed-demo.js",
     "test": "node --test --test-concurrency=1 tests/*.test.js"
   },
   "dependencies": {

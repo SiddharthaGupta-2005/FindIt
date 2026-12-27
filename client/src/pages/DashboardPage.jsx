@@ -29,6 +29,8 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [dismissingId, setDismissingId] = useState(null);
+  const [replyDrafts, setReplyDrafts] = useState({});
+  const [replyingClaimId, setReplyingClaimId] = useState(null);
 
   const loadDashboardData = useCallback(
     async (tab, signal) => {
@@ -70,16 +72,37 @@ export function DashboardPage() {
     setSearchParams(next);
   }
 
-  async function handleDismissMatch(matchId) {
+  async function handleDismissMatch(matchId, dismissReason) {
     setDismissingId(matchId);
     try {
-      await matchesApi.dismiss(matchId);
+      await matchesApi.dismiss(matchId, dismissReason);
       setMatches((prev) => prev.filter((m) => m.id !== matchId));
       toast.info('Match dismissed.');
     } catch (err) {
       toast.error(err?.message || 'Unable to dismiss match.');
     } finally {
       setDismissingId(null);
+    }
+  }
+
+  async function handleReplyClaim(claimId) {
+    const answer = String(replyDrafts[claimId] || '').trim();
+    if (answer.length < 2) {
+      toast.error('Please enter at least 2 characters.');
+      return;
+    }
+    setReplyingClaimId(claimId);
+    try {
+      const data = await claimsApi.reply(claimId, answer);
+      setClaims((prev) =>
+        prev.map((c) => (c.id === claimId ? data.claim : c))
+      );
+      setReplyDrafts((prev) => ({ ...prev, [claimId]: '' }));
+      toast.success('Clarification reply sent.');
+    } catch (err) {
+      toast.error(err?.message || 'Unable to send reply.');
+    } finally {
+      setReplyingClaimId(null);
     }
   }
 
@@ -245,6 +268,44 @@ export function DashboardPage() {
                   {claim.answer}
                 </p>
               </div>
+
+              {claim.status === 'needs_info' && claim.clarificationQuestion && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 space-y-2.5">
+                  <p className="text-[0.8125rem] font-medium text-amber-900">
+                    Follow-up question: {claim.clarificationQuestion}
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-2">
+                    <input
+                      type="text"
+                      value={replyDrafts[claim.id] || ''}
+                      onChange={(e) =>
+                        setReplyDrafts((prev) => ({ ...prev, [claim.id]: e.target.value }))
+                      }
+                      placeholder="Reply once to the finder..."
+                      className="flex-1 px-3 py-1.5 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900"
+                    />
+                    <button
+                      type="button"
+                      disabled={replyingClaimId === claim.id}
+                      onClick={() => handleReplyClaim(claim.id)}
+                      className="rounded-xl bg-accent text-white px-3.5 py-1.5 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
+                    >
+                      {replyingClaimId === claim.id ? 'Sending...' : 'Send reply'}
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {claim.status === 'approved' && claim.handoffCode && (
+                <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 flex items-center justify-between gap-3">
+                  <span className="text-[0.8125rem] text-neutral-700">
+                    6-digit handoff PIN
+                  </span>
+                  <span className="font-mono-tabular text-[1.125rem] font-semibold tracking-[0.18em] text-neutral-900">
+                    {claim.handoffCode}
+                  </span>
+                </div>
+              )}
 
               <ContactRevealCard
                 claimStatus={claim.status}
