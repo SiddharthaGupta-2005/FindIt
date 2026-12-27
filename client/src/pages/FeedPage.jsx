@@ -155,7 +155,7 @@ export function FeedPage() {
     {
       label: 'Active AI Matches',
       value: activeMatchesCount ?? '—',
-      caption: '4-Signal RRF',
+      caption: 'Suggested by AI',
     },
   ];
 

@@ -185,7 +185,7 @@ export function VisualSearchModal({ onClose }) {
               className="flex items-center justify-center gap-2 py-4 text-sm text-neutral-600"
             >
               <Loader2 className="w-4 h-4 animate-spin text-accent" aria-hidden="true" />
-              <span>Running CLIP + CIELAB similarity search...</span>
+              <span>Searching similar items...</span>
             </div>
           )}
 

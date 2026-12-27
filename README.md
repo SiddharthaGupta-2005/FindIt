@@ -6,7 +6,7 @@ FindIt is a **\$0-forever** campus lost-and-found platform powered by dual-modal
 
 - **Frontend (`client/`):** React 18, Vite 6, Tailwind CSS, React Router v6, `@react-oauth/google`, `qrcode`, `JetBrains Mono` tabular numerals, installable PWA (`manifest.webmanifest`), deployed on **Vercel** with a first-party `/api/*` rewrite (`client/vercel.json`).
 - **Backend (`server/`):** Node.js 22 ESM, Express 4 (`createApp` DI factory), Prisma 6 ORM, PostgreSQL 16 + `pgvector` + `pg_trgm` + `pgcrypto` (Neon/Supabase compatible), Multer, Cloudinary, `sharp`, `@huggingface/transformers`, Nodemailer, deployed on **Render**.
-- **CI/CD (`.github/workflows/ci.yml`):** Automated GitHub Actions pipeline running `pgvector/pgvector:pg16`, idempotent migrations, server integration + security tests, the 30-case AI ablation eval, client Vitest suite, and Vite production build.
+- **CI/CD (`.github/workflows/ci.yml`):** Automated GitHub Actions pipeline running `pgvector/pgvector:pg16`, idempotent migrations, server integration + security tests, the 30-case synthetic-vector ranking logic test, client Vitest suite, and Vite production build.
 
 ## Key v2.0 Capabilities
 
@@ -52,7 +52,7 @@ npm run dev
 # Backend integration, queue, RRF, handoff, admin, and security tests
 cd server && npm test
 
-# 30-case AI ablation eval (Baseline Single-Vector vs. v2 4-Signal RRF)
+# 30-case ranking logic test using synthetic vectors (does not measure real CLIP model accuracy)
 cd server && npm run eval:matching
 
 # Frontend unit & component tests

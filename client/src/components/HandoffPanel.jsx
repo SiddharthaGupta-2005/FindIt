@@ -74,7 +74,7 @@ export function HandoffPanel({
         <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true" />
         <div>
           <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
-            Cryptographic handoff verified
+            Secure handoff verified
           </p>
           <p className="text-xs sm:text-[0.8125rem] text-neutral-600 mt-0.5">
             Physical handover was confirmed via 6-digit PIN and recorded in the custody timeline.
@@ -92,11 +92,11 @@ export function HandoffPanel({
           <div className="flex items-center gap-2 min-w-0">
             <KeyRound className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
             <h3 className="text-sm sm:text-[0.9375rem] font-bold tracking-tight text-neutral-900 truncate">
-              Cryptographic Handoff PIN
+              Secure Handoff PIN
             </h3>
           </div>
           <span className="bg-accent-subtle text-accent rounded-md px-2 py-0.5 text-[10px] font-mono-tabular font-semibold uppercase tracking-wide shrink-0">
-            HMAC-SHA256
+            6-digit PIN
           </span>
         </div>
 
@@ -151,11 +151,11 @@ export function HandoffPanel({
         <div className="flex items-center gap-2 min-w-0">
           <KeyRound className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
           <h3 className="text-sm sm:text-[0.9375rem] font-bold tracking-tight text-neutral-900 truncate">
-            Cryptographic Handoff PIN
+            Secure Handoff PIN
           </h3>
         </div>
         <span className="bg-accent-subtle text-accent rounded-md px-2 py-0.5 text-[10px] font-mono-tabular font-semibold uppercase tracking-wide shrink-0">
-          HMAC-SHA256
+          6-digit PIN
         </span>
       </div>
 

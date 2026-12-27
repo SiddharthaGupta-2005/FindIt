@@ -38,7 +38,7 @@ jobs:
       CLOUDINARY_CLOUD_NAME: test
       CLOUDINARY_API_KEY: test
       CLOUDINARY_API_SECRET: test
-      MATCH_SIMILARITY_THRESHOLD: 0.72
+      MATCH_SIMILARITY_THRESHOLD: 0.55
       MATCH_MAX_RESULTS: 5
       CLIENT_URL: http://localhost:5173
 
@@ -76,7 +76,7 @@ jobs:
           CLOUDINARY_CLOUD_NAME=test
           CLOUDINARY_API_KEY=test
           CLOUDINARY_API_SECRET=test
-          MATCH_SIMILARITY_THRESHOLD=0.72
+          MATCH_SIMILARITY_THRESHOLD=0.55
           MATCH_MAX_RESULTS=5
           CLIENT_URL=http://localhost:5173
           EOF
@@ -89,7 +89,7 @@ jobs:
         working-directory: server
         run: npm test
 
-      - name: Run 30-case matching ablation eval
+      - name: Run 30-case synthetic-vector ranking logic test
         working-directory: server
         run: npm run eval:matching
 

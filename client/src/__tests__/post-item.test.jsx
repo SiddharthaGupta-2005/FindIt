@@ -150,6 +150,47 @@ describe('PostItemPage', () => {
       screen.queryByText(/linked directly to the selected lost item report/i)
     ).not.toBeInTheDocument();
   });
+
+  it('handles dropping a photo file onto the photo dropzone and applies validation', async () => {
+    const fetchMock = vi.spyOn(globalThis, 'fetch');
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = vi.fn(() => 'blob:mock-preview');
+    URL.revokeObjectURL = vi.fn();
+
+    try {
+      renderPostPage();
+      const dropzone = screen.getByTestId('photo-dropzone');
+
+      const dragOverEvent = new Event('dragover', { bubbles: true, cancelable: true });
+      dropzone.dispatchEvent(dragOverEvent);
+      expect(dragOverEvent.defaultPrevented).toBe(true);
+
+      const imageFile = new File([new Uint8Array([137, 80, 78, 71])], 'dropped.png', {
+        type: 'image/png',
+      });
+      fireEvent.drop(dropzone, { dataTransfer: { files: [imageFile] } });
+
+      await waitFor(() => {
+        expect(screen.getByText('dropped.png')).toBeInTheDocument();
+        expect(screen.getByText(/· location data removed/i)).toBeInTheDocument();
+      });
+
+      const badFile = new File(['bad'], 'note.txt', { type: 'text/plain' });
+      fireEvent.drop(dropzone, { dataTransfer: { files: [badFile] } });
+
+      await waitFor(() => {
+        expect(
+          screen.getByText(/only jpeg, png, and webp images are allowed/i)
+        ).toBeInTheDocument();
+      });
+
+      expect(fetchMock).not.toHaveBeenCalled();
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+    }
+  });
 });
 
 describe('ItemDetailPage lost-item I found this action', () => {

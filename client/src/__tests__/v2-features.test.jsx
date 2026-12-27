@@ -101,7 +101,7 @@ describe('FindIt v2 Frontend Features', () => {
           body: JSON.stringify({ code: '482913' }),
         })
       );
-      expect(screen.getByText(/cryptographic handoff verified/i)).toBeInTheDocument();
+      expect(screen.getByText(/secure handoff verified/i)).toBeInTheDocument();
       expect(onVerified).toHaveBeenCalledTimes(1);
     });
   });

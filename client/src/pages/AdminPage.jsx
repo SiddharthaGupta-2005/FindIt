@@ -126,7 +126,7 @@ export function AdminPage() {
             Admin Operations Console
           </h1>
           <p className="text-sm text-neutral-600 mt-0.5">
-            Live Render 512 MB memory telemetry, Postgres job queue, and moderation.
+            Server health, background queue, and report moderation.
           </p>
         </div>
         <button
@@ -182,7 +182,7 @@ export function AdminPage() {
                 {metrics?.memory?.rssMb ?? 0} / {metrics?.memory?.heapUsedMb ?? 0} MB
               </p>
               <p className="mt-1 text-xs text-neutral-500">
-                Subprocess ML isolated
+                Image matcher memory
               </p>
             </div>
 
@@ -212,7 +212,7 @@ export function AdminPage() {
                     : 'text-neutral-500'
                 }`}
               >
-                {deadCount > 0 ? 'PG SKIP LOCKED · Needs retry' : 'PG SKIP LOCKED'}
+                {deadCount > 0 ? 'Needs retry' : 'Queue healthy'}
               </p>
             </div>
 

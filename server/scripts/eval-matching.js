@@ -479,7 +479,10 @@ async function main() {
     const baseAvg = averageMetrics(baselineResults);
     const v2Avg = averageMetrics(v2Results);
 
-    console.log('\n=== FindIt AI Matching 30-Case Ablation Evaluation ===');
+    console.log('\n=== FindIt Matching 30-Case Ranking Logic Test (Synthetic Vectors) ===');
+    console.log(
+      'Note: Uses synthetic vectors to test ranking logic. Does not measure real CLIP model accuracy.\n'
+    );
     console.table({
       'Baseline (Single-Vector)': {
         'Precision@1': baseAvg.p1.toFixed(3),
@@ -503,10 +506,10 @@ async function main() {
       v2Avg.mrr > baseAvg.mrr;
 
     if (!passed) {
-      console.error('Eval gate failed:', { baseAvg, v2Avg });
+      console.error('Ranking logic test failed:', { baseAvg, v2Avg });
       process.exitCode = 1;
     } else {
-      console.log('Eval gate PASSED.');
+      console.log('Ranking logic test PASSED (synthetic vectors only — not real CLIP accuracy).');
     }
   } finally {
     await prisma.claim.deleteMany();

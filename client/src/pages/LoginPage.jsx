@@ -4,7 +4,6 @@ import {
   AlertCircle,
   ArrowLeft,
   KeyRound,
-  Lock,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -18,8 +17,8 @@ const HIGHLIGHTS = [
   {
     icon: Sparkles,
     iconWrap: 'bg-accent-subtle text-accent border border-blue-200 dark:border-blue-500/25',
-    title: '4-Signal AI Matching',
-    description: 'Combines CLIP visual similarity, text, CIELAB color, and campus zones.',
+    title: 'Smart AI Matching',
+    description: 'Compares photos, descriptions, colours and places.',
   },
   {
     icon: ShieldCheck,
@@ -30,7 +29,7 @@ const HIGHLIGHTS = [
   {
     icon: KeyRound,
     iconWrap: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25',
-    title: 'Cryptographic Handoff PIN',
+    title: 'Secure Handoff PIN',
     description: 'Confirm physical returns using a 6-digit QR PIN at safe campus desks.',
   },
 ];
@@ -162,9 +161,6 @@ export function LoginPage() {
               <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
               Browse campus feed
             </Link>
-            <span className="font-mono-tabular text-[11px] font-medium text-neutral-500">
-              EXIF STRIPPED · HMAC-SHA256
-            </span>
           </div>
         </section>
 
@@ -239,13 +235,7 @@ export function LoginPage() {
             )}
           </div>
 
-          <div className="pt-5 border-t border-neutral-200 space-y-2.5 text-xs text-neutral-600">
-            <div className="flex items-start gap-2.5">
-              <Lock className="w-3.5 h-3.5 mt-0.5 shrink-0 text-neutral-500" aria-hidden="true" />
-              <span>
-                Sessions use a secure <span className="font-mono-tabular text-neutral-900">httpOnly</span> cookie with 7-day expiry.
-              </span>
-            </div>
+          <div className="pt-5 border-t border-neutral-200 text-xs text-neutral-600">
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
               <span>

@@ -1,6 +1,6 @@
 # FindIt Production Deployment Guide
 
-This guide walks through deploying FindIt using **Neon or Supabase (`pgvector`)**, **Cloudinary**, **Google Cloud OAuth**, **Render / Railway** (backend API), and **Vercel / Render Static** (frontend).
+This guide walks through deploying FindIt using **Neon or Supabase (`pgvector`)**, **Cloudinary**, **Google Cloud OAuth**, **Render / Railway** (backend API), and **Vercel** (frontend).
 
 ---
 
@@ -59,7 +59,7 @@ Set these environment variables on your backend service:
 | `CLOUDINARY_CLOUD_NAME` | From Cloudinary dashboard |
 | `CLOUDINARY_API_KEY` | From Cloudinary dashboard |
 | `CLOUDINARY_API_SECRET` | From Cloudinary dashboard |
-| `MATCH_SIMILARITY_THRESHOLD` | `0.72` |
+| `MATCH_SIMILARITY_THRESHOLD` | `0.55` |
 | `MATCH_MAX_RESULTS` | `5` |
 | `SMTP_HOST` | Optional; if blank, falls back to local JSON transport |
 | `SMTP_PORT` | `587` |
@@ -76,11 +76,10 @@ npx prisma migrate deploy && node src/server.js
 
 ---
 
-## 5. Frontend (Vercel or Render Static)
+## 5. Frontend (Vercel)
 
 - **Vercel:** Set the project root directory to `client/`. [`client/vercel.json`](./client/vercel.json) proxies `/api/*` to Render before the SPA rewrite rule (`/* -> /index.html`). Replace `REPLACE_WITH_YOUR_RENDER_SERVICE.onrender.com` in `client/vercel.json` with your live Render service hostname.
 - **First-party cookies on iOS Safari & strict browsers:** When using the Vercel `/api/*` rewrite, leave `VITE_API_BASE_URL` blank on Vercel and set `COOKIE_SAME_SITE=lax` on Render so auth cookies remain first-party across all browsers (including iOS Safari).
-- **Render Static:** Handled automatically by `findit-web` in [`render.yaml`](./render.yaml).
 
 Set these environment variables:
 

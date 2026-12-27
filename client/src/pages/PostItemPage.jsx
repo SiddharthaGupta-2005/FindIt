@@ -60,6 +60,7 @@ export function PostItemPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   const isSensitiveCategory = category === 'id_card' || category === 'wallet';
 
@@ -85,8 +86,7 @@ export function PostItemPage() {
     }
   }
 
-  async function handleFileChange(event) {
-    const rawFile = event.target.files?.[0];
+  async function processFile(rawFile) {
     if (!rawFile) return;
 
     if (!ALLOWED_IMAGE_TYPES.includes(rawFile.type)) {
@@ -145,6 +145,43 @@ export function PostItemPage() {
       );
     } finally {
       setCompressing(false);
+    }
+  }
+
+  async function handleFileChange(event) {
+    const rawFile = event.target.files?.[0];
+    await processFile(rawFile);
+  }
+
+  function handleDragOver(event) {
+    event.preventDefault();
+    if (compressing || submitting) {
+      if (event.dataTransfer) {
+        event.dataTransfer.dropEffect = 'none';
+      }
+      return;
+    }
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = 'copy';
+    }
+    if (!isDragging) {
+      setIsDragging(true);
+    }
+  }
+
+  function handleDragLeave(event) {
+    if (!event.currentTarget.contains(event.relatedTarget)) {
+      setIsDragging(false);
+    }
+  }
+
+  async function handleDrop(event) {
+    event.preventDefault();
+    setIsDragging(false);
+    if (compressing || submitting) return;
+    const rawFile = event.dataTransfer?.files?.[0];
+    if (rawFile) {
+      await processFile(rawFile);
     }
   }
 
@@ -265,7 +302,7 @@ export function PostItemPage() {
             Post a lost or found item
           </h1>
           <p className="mt-1 text-sm text-neutral-600">
-            Photos are compressed locally with EXIF GPS stripped before upload.
+            Photos are resized automatically with location data removed before upload.
           </p>
         </div>
 
@@ -333,7 +370,17 @@ export function PostItemPage() {
 
       <form onSubmit={handleSubmit} noValidate className="space-y-6">
         {/* Photo Privacy Studio Card */}
-        <section className="bg-white border border-neutral-200 rounded-2xl p-5 space-y-4">
+        <section
+          onDragOver={handleDragOver}
+          onDragLeave={handleDragLeave}
+          onDrop={handleDrop}
+          data-testid="photo-dropzone"
+          className={`bg-white border rounded-2xl p-5 space-y-4 transition-colors ${
+            isDragging
+              ? 'border-accent bg-accent-subtle ring-2 ring-accent/25'
+              : 'border-neutral-200'
+          }`}
+        >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="min-w-0">
               <label
@@ -420,8 +467,8 @@ export function PostItemPage() {
               <div className="flex flex-wrap items-center justify-between gap-2.5">
                 <span className="inline-flex items-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 rounded-md px-2.5 py-1 font-mono-tabular text-[11px] font-semibold">
                   {compressionStats
-                    ? `Compressed ${formatBytes(compressionStats.originalBytes)} → ${formatBytes(compressionStats.compressedBytes)} · EXIF GPS stripped`
-                    : `${formatBytes(imageFile?.size || 0)} · EXIF GPS stripped`}
+                    ? `Compressed ${formatBytes(compressionStats.originalBytes)} → ${formatBytes(compressionStats.compressedBytes)} · location data removed`
+                    : `${formatBytes(imageFile?.size || 0)} · location data removed`}
                 </span>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -457,17 +504,26 @@ export function PostItemPage() {
           ) : (
             <label
               htmlFor="item-image"
-              className="flex items-center justify-center gap-3 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 cursor-pointer hover:border-accent hover:bg-accent-subtle/40 transition-colors"
+              className={`flex items-center justify-center gap-3 rounded-xl border border-dashed px-4 py-6 cursor-pointer transition-colors ${
+                isDragging
+                  ? 'border-accent bg-accent-subtle'
+                  : 'border-neutral-300 bg-neutral-50 hover:border-accent hover:bg-accent-subtle/40'
+              }`}
             >
               {compressing ? (
                 <Loader2 className="w-5 h-5 animate-spin text-accent shrink-0" aria-hidden="true" />
               ) : (
-                <ImagePlus className="w-5 h-5 text-neutral-500 shrink-0" aria-hidden="true" />
+                <ImagePlus
+                  className={`w-5 h-5 shrink-0 ${isDragging ? 'text-accent' : 'text-neutral-500'}`}
+                  aria-hidden="true"
+                />
               )}
               <span className="text-xs sm:text-sm font-medium text-neutral-700">
                 {compressing
-                  ? 'Compressing & stripping EXIF GPS...'
-                  : 'Drop a photo here or click Upload Photo to enable redaction & AI auto-fill'}
+                  ? 'Resizing & removing location data...'
+                  : isDragging
+                    ? 'Drop photo to attach'
+                    : 'Drop a photo here or click Upload Photo to enable redaction & AI auto-fill'}
               </span>
             </label>
           )}

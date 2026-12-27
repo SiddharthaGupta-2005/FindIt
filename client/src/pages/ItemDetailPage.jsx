@@ -30,7 +30,7 @@ import { PosterModal } from '../components/PosterModal.jsx';
 
 const EVENT_LABELS = {
   POSTED: 'Report posted',
-  EMBEDDED: 'AI embeddings indexed',
+  EMBEDDED: 'Item ready for matching',
   MATCH_SUGGESTED: 'Possible AI match found',
   EDITED: 'Post details updated',
   CLAIM_SUBMITTED: 'Claim submitted',
@@ -440,12 +440,12 @@ export function ItemDetailPage() {
                 className="inline-flex items-center gap-1.5 rounded-md bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold"
               >
                 <Loader2 className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
-                AI Indexing · {item.embeddingStatus}
+                Preparing for matching...
               </span>
             ) : aiReady ? (
               <span className="inline-flex items-center gap-1.5 rounded-md bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold">
                 <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
-                AI Indexed · Dual CLIP + CIELAB Ready
+                Ready for matching
               </span>
             ) : null}
           </div>

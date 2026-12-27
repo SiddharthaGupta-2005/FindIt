@@ -42,7 +42,7 @@ export const CAMPUS_ZONES = [
   {
     id: 'hostel_north',
     name: 'North Hostels',
-    aliases: ['north hostel', 'kp', 'queens castle', 'king palace'],
+    aliases: ['north hostel', 'kp', 'queens castle', 'qc', 'king palace', 'kings palace'],
     x: 18,
     y: 18,
     isSafeHandoffSpot: false,
@@ -50,7 +50,7 @@ export const CAMPUS_ZONES = [
   {
     id: 'hostel_south',
     name: 'South Hostels',
-    aliases: ['south hostel', 'qc', 'hostel'],
+    aliases: ['south hostel', 'hostel'],
     x: 82,
     y: 80,
     isSafeHandoffSpot: false,
@@ -58,7 +58,7 @@ export const CAMPUS_ZONES = [
   {
     id: 'sports_complex',
     name: 'Sports Complex & Grounds',
-    aliases: ['sports', 'stadium', 'ground', 'gym', 'basketball court'],
+    aliases: ['sports', 'stadium', 'sports ground', 'gym', 'basketball court'],
     x: 76,
     y: 26,
     isSafeHandoffSpot: false,
@@ -72,17 +72,40 @@ export function getCampusZone(zoneId) {
   return ZONE_BY_ID.get(String(zoneId).trim()) ?? null;
 }
 
+function escapeRegex(value) {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function normalizeLocationText(value) {
+  return String(value)
+    .toLowerCase()
+    .replace(/['\u2019]/g, '')
+    .trim();
+}
+
+function matchesLocationTerm(normalizedText, rawTerm) {
+  const term = normalizeLocationText(rawTerm);
+  if (!term) return false;
+  const escaped = escapeRegex(term);
+  const suffix = term === 'kp' || term === 'qc' ? '(?:[-\\s]?\\d+)?' : 's?';
+  return new RegExp(`\\b${escaped}${suffix}\\b`, 'i').test(normalizedText);
+}
+
 export function resolveZoneId(zoneId, locationText) {
   if (zoneId && ZONE_BY_ID.has(String(zoneId).trim())) {
     return String(zoneId).trim();
   }
   if (!locationText) return null;
-  const normalized = String(locationText).trim().toLowerCase();
+  const normalized = normalizeLocationText(locationText);
+  if (!normalized) return null;
   for (const zone of CAMPUS_ZONES) {
-    if (normalized.includes(zone.id.replaceAll('_', ' ')) || normalized.includes(zone.name.toLowerCase())) {
+    if (
+      matchesLocationTerm(normalized, zone.id.replaceAll('_', ' ')) ||
+      matchesLocationTerm(normalized, zone.name)
+    ) {
       return zone.id;
     }
-    if (zone.aliases.some((alias) => normalized.includes(alias))) {
+    if (zone.aliases.some((alias) => matchesLocationTerm(normalized, alias))) {
       return zone.id;
     }
   }
