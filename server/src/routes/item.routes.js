@@ -46,22 +46,24 @@ const createItemBodySchema = z
     }
   });
 
-const updateItemBodySchema = z
-  .object({
-    title: z.string().trim().min(3).max(120).optional(),
-    description: z.string().trim().min(5).max(1000).optional(),
-    category: z.enum(ITEM_CATEGORIES).optional(),
-    location: z.string().trim().min(2).max(160).optional(),
-    zoneId: z.string().trim().min(1).max(64).optional(),
-    occurredAt: z.preprocess(
-      (value) => (value === '' || value === null || value === undefined ? undefined : value),
-      z.coerce.date().optional()
-    ),
-    verificationQuestion: z.string().trim().min(5).max(200).optional(),
-  })
-  .refine((data) => Object.keys(data).length > 0, {
-    message: 'At least one editable field is required',
-  });
+const updateItemBodySchema = z.object({
+  title: z.string().trim().min(3).max(120).optional(),
+  description: z.string().trim().min(5).max(1000).optional(),
+  category: z.enum(ITEM_CATEGORIES).optional(),
+  location: z.string().trim().min(2).max(160).optional(),
+  zoneId: z.string().trim().min(1).max(64).optional(),
+  occurredAt: z.preprocess(
+    (value) => (value === '' || value === null || value === undefined ? undefined : value),
+    z.coerce.date().optional()
+  ),
+  verificationQuestion: z.string().trim().min(5).max(200).optional(),
+  removeImage: z
+    .preprocess((value) => {
+      if (value === 'true' || value === true) return true;
+      if (value === 'false' || value === false) return false;
+      return undefined;
+    }, z.boolean().optional()),
+});
 
 const listItemsQuerySchema = z.object({
   type: z.enum(['lost', 'found']).optional(),
@@ -141,6 +143,8 @@ export function createItemRouter({
   router.patch(
     '/:id',
     requireAuth,
+    uploadSingleImage,
+    verifyUploadedImageSignature,
     validate({ params: itemIdParamSchema, body: updateItemBodySchema }),
     controller.updateItem
   );

@@ -1,31 +1,9 @@
 import { Link } from 'react-router-dom';
-import {
-  Backpack,
-  BookOpen,
-  Cpu,
-  CreditCard,
-  FlaskConical,
-  KeyRound,
-  MapPin,
-  Package,
-  Shirt,
-  Wallet,
-} from 'lucide-react';
+import { MapPin } from 'lucide-react';
 import { getZoneLabel } from '../lib/campusZones.js';
-import { CATEGORY_LABELS, formatShortDate } from '../lib/constants.js';
+import { formatShortDate } from '../lib/constants.js';
+import { ItemIllustration } from './ItemIllustration.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
-
-const CATEGORY_ICONS = {
-  id_card: CreditCard,
-  electronics: Cpu,
-  bottle: FlaskConical,
-  keys: KeyRound,
-  bag: Backpack,
-  wallet: Wallet,
-  books: BookOpen,
-  clothing: Shirt,
-  other: Package,
-};
 
 function formatCardDate(isoString) {
   if (!isoString) return '';
@@ -40,8 +18,6 @@ function formatCardDate(isoString) {
 }
 
 export function ItemCard({ item }) {
-  const Icon = CATEGORY_ICONS[item.category] || Package;
-  const categoryLabel = CATEGORY_LABELS[item.category] || item.category;
   const dateLabel = formatCardDate(item.createdAt);
   const rawZoneName = item.zoneId ? getZoneLabel(item.zoneId).split(' / ')[0] : '';
   const locationText =
@@ -57,7 +33,7 @@ export function ItemCard({ item }) {
       to={`/items/${item.id}`}
       className="group bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:border-[var(--accent)] transition-colors flex flex-col"
     >
-      <div className="h-44 w-full border-b border-neutral-200 overflow-hidden relative fi-blueprint-bg bg-neutral-100">
+      <div className="h-44 w-full border-b border-neutral-200 overflow-hidden relative">
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
@@ -66,11 +42,8 @@ export function ItemCard({ item }) {
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-neutral-500">
-            <Icon className="w-14 h-14 stroke-[1.35] text-neutral-500" aria-hidden="true" />
-            <span className="font-mono-tabular text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
-              {categoryLabel}
-            </span>
+          <div className="w-full h-full group-hover:scale-[1.02] transition-transform duration-200 ease-out">
+            <ItemIllustration category={item.category} title={item.title} />
           </div>
         )}
       </div>

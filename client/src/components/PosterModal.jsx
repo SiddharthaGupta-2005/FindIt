@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { Check, Copy, Download, MapPin, Package, Printer, Share2, X } from 'lucide-react';
 import { getZoneLabel } from '../lib/campusZones.js';
 import { formatShortDate } from '../lib/constants.js';
+import { ItemIllustration } from './ItemIllustration.jsx';
 import { useToast } from './ToastProvider.jsx';
 
 export function PosterModal({ item, onClose }) {
@@ -220,11 +221,7 @@ export function PosterModal({ item, onClose }) {
             <div
               className="h-36 sm:h-40 rounded-lg overflow-hidden flex items-center justify-center"
               style={{
-                backgroundColor: '#f1f5f9',
                 border: '1px solid #e2e5e9',
-                backgroundImage:
-                  'linear-gradient(to right, rgba(27,79,216,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(27,79,216,0.06) 1px, transparent 1px)',
-                backgroundSize: '18px 18px',
               }}
             >
               {item.imageUrl ? (
@@ -234,12 +231,7 @@ export function PosterModal({ item, onClose }) {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="flex flex-col items-center justify-center gap-1.5" style={{ color: '#525860' }}>
-                  <Package className="w-10 h-10 stroke-[1.5]" aria-hidden="true" />
-                  <span className="font-mono-tabular text-[10px] uppercase tracking-[0.06em]">
-                    No photo attached
-                  </span>
-                </div>
+                <ItemIllustration category={item.category} title={item.title} forceLight />
               )}
             </div>
 

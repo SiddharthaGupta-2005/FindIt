@@ -14,6 +14,7 @@ import { getZoneLabel } from '../lib/campusZones.js';
 import { formatShortDate } from '../lib/constants.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
+import { ItemIllustration } from '../components/ItemIllustration.jsx';
 import { MatchCard } from '../components/MatchCard.jsx';
 import { StatusBadge } from '../components/StatusBadge.jsx';
 
@@ -271,11 +272,7 @@ export function DashboardPage() {
                   key={post.id}
                   className="bg-white border border-neutral-200 rounded-2xl p-4 flex items-center gap-3.5 min-w-0 hover:border-neutral-300 transition-colors"
                 >
-                  <div
-                    className={`w-14 h-14 shrink-0 rounded-xl border border-neutral-200 overflow-hidden flex items-center justify-center ${
-                      post.imageUrl ? 'bg-neutral-100' : 'fi-blueprint-bg'
-                    }`}
-                  >
+                  <div className="w-14 h-14 shrink-0 rounded-xl border border-neutral-200 overflow-hidden flex items-center justify-center bg-neutral-100">
                     {post.imageUrl ? (
                       <img
                         src={post.imageUrl}
@@ -283,7 +280,7 @@ export function DashboardPage() {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <Package className="w-5 h-5 text-neutral-500" aria-hidden="true" />
+                      <ItemIllustration category={post.category} title={post.title} compact />
                     )}
                   </div>
                   <div className="min-w-0 flex-1 space-y-1">

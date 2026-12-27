@@ -8,9 +8,32 @@ export class ApiError extends Error {
   }
 }
 
+const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
+
+function wait(ms, signal) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    if (signal) {
+      if (signal.aborted) {
+        clearTimeout(timer);
+        reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+        return;
+      }
+      signal.addEventListener(
+        'abort',
+        () => {
+          clearTimeout(timer);
+          reject(signal.reason || new DOMException('Aborted', 'AbortError'));
+        },
+        { once: true }
+      );
+    }
+  });
+}
+
 export async function apiRequest(
   path,
-  { method = 'GET', body, isFormData = false, signal } = {}
+  { method = 'GET', body, isFormData = false, signal, retries, retryDelayMs = 1500 } = {}
 ) {
   const base = import.meta.env.VITE_API_BASE_URL || '';
   const headers = {};
@@ -25,13 +48,32 @@ export async function apiRequest(
     }
   }
 
-  const response = await fetch(`${base}${path}`, {
-    method,
-    headers,
-    body: payload,
-    credentials: 'include',
-    signal,
-  });
+  const maxRetries =
+    typeof retries === 'number'
+      ? retries
+      : method.toUpperCase() === 'GET'
+        ? 2
+        : 0;
+
+  let response;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    response = await fetch(`${base}${path}`, {
+      method,
+      headers,
+      body: payload,
+      credentials: 'include',
+      signal,
+    });
+
+    if (
+      !TRANSIENT_GATEWAY_STATUSES.has(response.status) ||
+      attempt === maxRetries
+    ) {
+      break;
+    }
+
+    await wait(retryDelayMs * (attempt + 1), signal);
+  }
 
   let data = null;
   const contentType = response.headers.get('content-type') || '';
@@ -44,7 +86,10 @@ export async function apiRequest(
   }
 
   if (!response.ok) {
-    const message = data?.error || `Request failed with status ${response.status}`;
+    const fallbackMessage = TRANSIENT_GATEWAY_STATUSES.has(response.status)
+      ? 'The server is waking up or temporarily unavailable. Please wait a few seconds and try again.'
+      : `Request failed with status ${response.status}`;
+    const message = data?.error || fallbackMessage;
     throw new ApiError(response.status, message, data?.code ?? null, data?.details ?? null);
   }
 
@@ -73,8 +118,8 @@ export const itemsApi = {
   getById: (id, signal) => apiRequest(`/api/items/${id}`, { signal }),
   create: (formData) =>
     apiRequest('/api/items', { method: 'POST', body: formData, isFormData: true }),
-  update: (id, body) =>
-    apiRequest(`/api/items/${id}`, { method: 'PATCH', body }),
+  update: (id, body, isFormData = false) =>
+    apiRequest(`/api/items/${id}`, { method: 'PATCH', body, isFormData }),
   timeline: (id, signal) => apiRequest(`/api/items/${id}/timeline`, { signal }),
   visualSearch: (formData, signal) =>
     apiRequest('/api/items/search/visual', {

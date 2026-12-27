@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Package } from 'lucide-react';
 import { getZoneLabel } from '../lib/campusZones.js';
 import { CATEGORY_LABELS } from '../lib/constants.js';
+import { ItemIllustration } from './ItemIllustration.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
 
 const DISMISS_REASONS = [
@@ -45,11 +46,7 @@ function ItemMiniPreview({ item, label, pillTone }) {
 
   return (
     <div className="border border-neutral-200 rounded-xl p-3.5 flex items-center gap-3.5 min-w-0">
-      <div
-        className={`w-14 h-14 shrink-0 rounded-xl border border-neutral-200 overflow-hidden flex items-center justify-center ${
-          item.imageUrl ? 'bg-neutral-100' : 'fi-blueprint-bg'
-        }`}
-      >
+      <div className="w-14 h-14 shrink-0 rounded-xl border border-neutral-200 overflow-hidden flex items-center justify-center bg-neutral-100">
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
@@ -57,7 +54,7 @@ function ItemMiniPreview({ item, label, pillTone }) {
             className="w-full h-full object-cover"
           />
         ) : (
-          <Package className="w-6 h-6 text-neutral-500" aria-hidden="true" />
+          <ItemIllustration category={item.category} title={item.title} compact />
         )}
       </div>
       <div className="min-w-0 flex-1">

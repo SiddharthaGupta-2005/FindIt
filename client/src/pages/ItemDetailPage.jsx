@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   AlertCircle,
@@ -6,24 +6,34 @@ import {
   CheckCircle2,
   Clock,
   Flag,
+  ImagePlus,
   Loader2,
   MapPin,
   MessageSquare,
-  Package,
   Pencil,
   Share2,
   Sparkles,
   Trash2,
+  Upload,
   X,
 } from 'lucide-react';
 import { claimsApi, itemsApi, matchesApi } from '../lib/api.js';
-import { CAMPUS_ZONES, getZoneLabel } from '../lib/campusZones.js';
-import { CATEGORIES, CATEGORY_LABELS, formatShortDate } from '../lib/constants.js';
+import { getZoneLabel } from '../lib/campusZones.js';
+import { compressAndStripExif, formatBytes } from '../lib/compressImage.js';
+import {
+  ALLOWED_IMAGE_TYPES,
+  CATEGORIES,
+  CATEGORY_LABELS,
+  formatShortDate,
+  MAX_IMAGE_BYTES,
+  MAX_RAW_IMAGE_BYTES,
+} from '../lib/constants.js';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
 import { ClaimForm } from '../components/ClaimForm.jsx';
 import { ContactRevealCard } from '../components/ContactRevealCard.jsx';
 import { HandoffPanel } from '../components/HandoffPanel.jsx';
+import { ItemIllustration } from '../components/ItemIllustration.jsx';
 import { MatchCard } from '../components/MatchCard.jsx';
 import { OwnerClaimsPanel } from '../components/OwnerClaimsPanel.jsx';
 import { PosterModal } from '../components/PosterModal.jsx';
@@ -72,6 +82,13 @@ export function ItemDetailPage() {
   const [showPoster, setShowPoster] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({});
+  const [editImageFile, setEditImageFile] = useState(null);
+  const [editImagePreview, setEditImagePreview] = useState('');
+  const [editRemoveImage, setEditRemoveImage] = useState(false);
+  const [editImageError, setEditImageError] = useState('');
+  const [editCompressing, setEditCompressing] = useState(false);
+  const [editIsDragging, setEditIsDragging] = useState(false);
+  const editFileInputRef = useRef(null);
   const [showReport, setShowReport] = useState(false);
   const [reportReason, setReportReason] = useState('spam');
   const [reportNotes, setReportNotes] = useState('');
@@ -222,35 +239,113 @@ export function ItemDetailPage() {
     }
   }
 
+  useEffect(() => {
+    return () => {
+      if (editImagePreview) {
+        URL.revokeObjectURL(editImagePreview);
+      }
+    };
+  }, [editImagePreview]);
+
+  function resetEditImageState() {
+    if (editImagePreview) {
+      URL.revokeObjectURL(editImagePreview);
+    }
+    setEditImageFile(null);
+    setEditImagePreview('');
+    setEditRemoveImage(false);
+    setEditImageError('');
+    setEditIsDragging(false);
+    if (editFileInputRef.current) {
+      editFileInputRef.current.value = '';
+    }
+  }
+
+  function closeEditModal() {
+    resetEditImageState();
+    setShowEdit(false);
+  }
+
   function openEditModal() {
+    resetEditImageState();
     setEditForm({
       title: item.title || '',
       description: item.description || '',
       category: item.category || 'other',
       location: item.location || '',
-      zoneId: item.zoneId || '',
       verificationQuestion: item.verificationQuestion || '',
     });
     setShowEdit(true);
+  }
+
+  async function processEditFile(rawFile) {
+    if (!rawFile) return;
+
+    if (!ALLOWED_IMAGE_TYPES.includes(rawFile.type)) {
+      setEditImageError('Only JPEG, PNG, and WebP images are allowed.');
+      return;
+    }
+
+    if (rawFile.size > MAX_RAW_IMAGE_BYTES) {
+      setEditImageError('Image must be 15 MB or smaller before compression.');
+      return;
+    }
+
+    setEditImageError('');
+    setEditCompressing(true);
+    try {
+      const result = await compressAndStripExif(rawFile, {
+        maxDimension: 1600,
+        quality: 0.82,
+      });
+
+      if (result.compressedBytes > MAX_IMAGE_BYTES) {
+        setEditImageError('Image must be 4 MB or smaller.');
+        return;
+      }
+
+      if (editImagePreview) {
+        URL.revokeObjectURL(editImagePreview);
+      }
+      setEditImageFile(result.file);
+      setEditImagePreview(URL.createObjectURL(result.file));
+      setEditRemoveImage(false);
+    } finally {
+      setEditCompressing(false);
+    }
   }
 
   async function handleSaveEdit(event) {
     event.preventDefault();
     setBusyAction('edit');
     try {
-      const payload = {
-        title: editForm.title.trim(),
-        description: editForm.description.trim(),
-        category: editForm.category,
-        location: editForm.location.trim(),
-        ...(editForm.zoneId ? { zoneId: editForm.zoneId } : {}),
-        ...(item.type === 'found' && editForm.verificationQuestion.trim()
-          ? { verificationQuestion: editForm.verificationQuestion.trim() }
-          : {}),
-      };
-      const data = await itemsApi.update(item.id, payload);
+      let data;
+      if (editImageFile) {
+        const formData = new FormData();
+        formData.append('title', editForm.title.trim());
+        formData.append('description', editForm.description.trim());
+        formData.append('category', editForm.category);
+        formData.append('location', editForm.location.trim());
+        if (item.type === 'found' && editForm.verificationQuestion.trim()) {
+          formData.append('verificationQuestion', editForm.verificationQuestion.trim());
+        }
+        formData.append('image', editImageFile);
+        data = await itemsApi.update(item.id, formData, true);
+      } else {
+        const payload = {
+          title: editForm.title.trim(),
+          description: editForm.description.trim(),
+          category: editForm.category,
+          location: editForm.location.trim(),
+          ...(editRemoveImage ? { removeImage: true } : {}),
+          ...(item.type === 'found' && editForm.verificationQuestion.trim()
+            ? { verificationQuestion: editForm.verificationQuestion.trim() }
+            : {}),
+        };
+        data = await itemsApi.update(item.id, payload);
+      }
       setItem(data.item);
-      setShowEdit(false);
+      closeEditModal();
       setRefreshKey((prev) => prev + 1);
       toast.success('Post updated. Re-running AI matching.');
     } catch (err) {
@@ -403,7 +498,7 @@ export function ItemDetailPage() {
 
       {/* Hero Split Card */}
       <article className="bg-white border border-neutral-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-6 bg-neutral-100 fi-blueprint-bg border-b lg:border-b-0 lg:border-r border-neutral-200 aspect-[4/3] lg:aspect-auto lg:min-h-[340px] flex items-center justify-center overflow-hidden">
+        <div className="lg:col-span-6 bg-neutral-100 border-b lg:border-b-0 lg:border-r border-neutral-200 aspect-[4/3] lg:aspect-auto lg:min-h-[340px] flex items-center justify-center overflow-hidden">
           {item.imageUrl ? (
             <img
               src={item.imageUrl}
@@ -411,12 +506,7 @@ export function ItemDetailPage() {
               className="w-full h-full object-cover"
             />
           ) : (
-            <div className="flex flex-col items-center justify-center gap-2 text-neutral-500 p-8">
-              <Package className="w-14 h-14 stroke-[1.4]" aria-hidden="true" />
-              <span className="font-mono-tabular text-xs uppercase tracking-[0.06em]">
-                {CATEGORY_LABELS[item.category] || 'No photo uploaded'}
-              </span>
-            </div>
+            <ItemIllustration category={item.category} title={item.title} />
           )}
         </div>
 
@@ -822,26 +912,149 @@ export function ItemDetailPage() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-item-title"
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 !mt-0 bg-black/60 flex items-center justify-center p-4"
         >
           <form
             onSubmit={handleSaveEdit}
-            className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden"
+            className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden"
           >
-            <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
+            <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between shrink-0">
               <h2 id="edit-item-title" className="text-base font-bold tracking-tight text-neutral-900">
                 Edit post
               </h2>
               <button
                 type="button"
-                onClick={() => setShowEdit(false)}
+                onClick={closeEditModal}
                 aria-label="Close edit dialog"
                 className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="p-5 sm:p-6 space-y-3">
+            <div className="p-5 sm:p-6 space-y-3 overflow-y-auto flex-1">
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  if (editCompressing || busyAction === 'edit') return;
+                  if (!editIsDragging) setEditIsDragging(true);
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget)) setEditIsDragging(false);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setEditIsDragging(false);
+                  if (editCompressing || busyAction === 'edit') return;
+                  processEditFile(e.dataTransfer?.files?.[0]);
+                }}
+                className={`rounded-xl border p-3.5 space-y-2.5 transition-colors ${
+                  editIsDragging
+                    ? 'border-accent bg-accent-subtle ring-2 ring-accent/25'
+                    : 'border-neutral-200 bg-neutral-50'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <label htmlFor="edit-item-image" className="text-xs font-semibold text-neutral-700">
+                    Photo (optional)
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    {(editImagePreview || (!editRemoveImage && item.imageUrl)) && (
+                      <button
+                        type="button"
+                        disabled={busyAction === 'edit' || editCompressing}
+                        onClick={() => {
+                          if (editImagePreview) {
+                            URL.revokeObjectURL(editImagePreview);
+                            setEditImagePreview('');
+                            setEditImageFile(null);
+                            if (editFileInputRef.current) editFileInputRef.current.value = '';
+                          } else {
+                            setEditRemoveImage(true);
+                          }
+                          setEditImageError('');
+                        }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-700 hover:bg-neutral-100 transition-colors"
+                      >
+                        <Trash2 className="w-3 h-3" aria-hidden="true" />
+                        Remove
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busyAction === 'edit' || editCompressing}
+                      onClick={() => editFileInputRef.current?.click()}
+                      className="inline-flex items-center gap-1 rounded-lg bg-accent hover:bg-accent-hover text-white px-2.5 py-1 text-[11px] font-semibold disabled:opacity-60 transition-colors"
+                    >
+                      {editCompressing ? (
+                        <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Upload className="w-3 h-3" aria-hidden="true" />
+                      )}
+                      {editCompressing
+                        ? 'Processing...'
+                        : editImagePreview || (!editRemoveImage && item.imageUrl)
+                          ? 'Change photo'
+                          : 'Upload photo'}
+                    </button>
+                  </div>
+                </div>
+
+                <input
+                  ref={editFileInputRef}
+                  id="edit-item-image"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  disabled={busyAction === 'edit' || editCompressing}
+                  onChange={(e) => processEditFile(e.target.files?.[0])}
+                  className="sr-only"
+                />
+
+                {editImagePreview || (!editRemoveImage && item.imageUrl) ? (
+                  <div className="flex items-center gap-3">
+                    <img
+                      src={editImagePreview || item.imageUrl}
+                      alt={item.title}
+                      className="w-20 h-16 object-cover rounded-lg border border-neutral-200 shrink-0"
+                    />
+                    <div className="min-w-0 text-xs text-neutral-600">
+                      {editImageFile ? (
+                        <>
+                          <p className="font-semibold text-neutral-900 truncate">
+                            {editImageFile.name}
+                          </p>
+                          <p className="font-mono-tabular text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">
+                            {formatBytes(editImageFile.size)} · location data removed
+                          </p>
+                        </>
+                      ) : (
+                        <p>Current photo — click Change photo or drop a new image here.</p>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <label
+                    htmlFor="edit-item-image"
+                    className="flex items-center gap-3 cursor-pointer"
+                  >
+                    <div className="w-16 h-12 rounded-lg border border-neutral-200 overflow-hidden shrink-0">
+                      <ItemIllustration category={editForm.category || item.category} title={editForm.title || item.title} compact />
+                    </div>
+                    <span className="inline-flex items-center gap-1.5 text-xs text-neutral-600">
+                      <ImagePlus className="w-3.5 h-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
+                      {editIsDragging
+                        ? 'Drop photo to attach'
+                        : 'Drop a photo here or click Upload photo (JPEG, PNG, WebP)'}
+                    </span>
+                  </label>
+                )}
+
+                {editImageError && (
+                  <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                    {editImageError}
+                  </p>
+                )}
+              </div>
+
               <div>
                 <label htmlFor="edit-title" className="block text-xs font-semibold text-neutral-700 mb-1">
                   Title
@@ -875,37 +1088,19 @@ export function ItemDetailPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="edit-zone" className="block text-xs font-semibold text-neutral-700 mb-1">
-                    Campus zone
+                  <label htmlFor="edit-location" className="block text-xs font-semibold text-neutral-700 mb-1">
+                    Location
                   </label>
-                  <select
-                    id="edit-zone"
-                    value={editForm.zoneId}
-                    onChange={(e) => setEditForm((p) => ({ ...p, zoneId: e.target.value }))}
+                  <input
+                    id="edit-location"
+                    type="text"
+                    required
+                    value={editForm.location}
+                    onChange={(e) => setEditForm((p) => ({ ...p, location: e.target.value }))}
+                    placeholder="Location"
                     className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
-                  >
-                    <option value="">Auto-detect zone</option>
-                    {CAMPUS_ZONES.map((z) => (
-                      <option key={z.id} value={z.id}>
-                        {z.name}
-                      </option>
-                    ))}
-                  </select>
+                  />
                 </div>
-              </div>
-              <div>
-                <label htmlFor="edit-location" className="block text-xs font-semibold text-neutral-700 mb-1">
-                  Location
-                </label>
-                <input
-                  id="edit-location"
-                  type="text"
-                  required
-                  value={editForm.location}
-                  onChange={(e) => setEditForm((p) => ({ ...p, location: e.target.value }))}
-                  placeholder="Location"
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
-                />
               </div>
               <div>
                 <label htmlFor="edit-description" className="block text-xs font-semibold text-neutral-700 mb-1">
@@ -939,17 +1134,17 @@ export function ItemDetailPage() {
                 </div>
               )}
             </div>
-            <div className="px-5 py-4 border-t border-neutral-200 flex justify-end gap-2">
+            <div className="px-5 py-4 border-t border-neutral-200 flex justify-end gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => setShowEdit(false)}
+                onClick={closeEditModal}
                 className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                disabled={busyAction === 'edit'}
+                disabled={busyAction === 'edit' || editCompressing}
                 className="rounded-xl bg-accent hover:bg-accent-hover text-white px-4 py-2 text-xs font-semibold disabled:opacity-60 transition-colors"
               >
                 {busyAction === 'edit' ? 'Saving...' : 'Save changes'}

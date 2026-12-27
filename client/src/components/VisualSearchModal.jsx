@@ -4,6 +4,7 @@ import { AlertCircle, Camera, Loader2, Package, X } from 'lucide-react';
 import { itemsApi } from '../lib/api.js';
 import { compressAndStripExif } from '../lib/compressImage.js';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_RAW_IMAGE_BYTES } from '../lib/constants.js';
+import { ItemIllustration } from './ItemIllustration.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
 
 export function VisualSearchModal({ onClose }) {
@@ -204,7 +205,7 @@ export function VisualSearchModal({ onClose }) {
                     onClick={onClose}
                     className="flex items-center gap-3 p-3.5 hover:bg-neutral-50 transition-colors"
                   >
-                    <div className="w-14 h-14 shrink-0 rounded-xl bg-neutral-100 fi-blueprint-bg border border-neutral-200 overflow-hidden flex items-center justify-center">
+                    <div className="w-14 h-14 shrink-0 rounded-xl bg-neutral-100 border border-neutral-200 overflow-hidden flex items-center justify-center">
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
@@ -212,7 +213,7 @@ export function VisualSearchModal({ onClose }) {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <Package className="w-5 h-5 text-neutral-500" aria-hidden="true" />
+                        <ItemIllustration category={item.category} title={item.title} compact />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">

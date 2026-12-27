@@ -235,6 +235,7 @@ export function createItemController({
   }
 
   async function updateItem(req, res, next) {
+    let newlyUploadedPublicId = null;
     try {
       const existing = await findItemById(prisma, req.params.id);
       if (!existing) {
@@ -272,7 +273,45 @@ export function createItemController({
         );
       }
 
+      if (req.file) {
+        const uploaded = await imageUploader.uploadImageBuffer(req.file.buffer);
+        patch.imageUrl = uploaded.imageUrl;
+        patch.imagePublicId = uploaded.imagePublicId;
+        newlyUploadedPublicId = uploaded.imagePublicId;
+      } else if (req.body.removeImage === true) {
+        patch.imageUrl = null;
+        patch.imagePublicId = null;
+        patch.colorSignature = null;
+      }
+
+      if (Object.keys(patch).length === 0) {
+        return next(
+          new AppError(
+            400,
+            'VALIDATION_ERROR',
+            'At least one editable field or image change is required'
+          )
+        );
+      }
+
       const updated = await updateItemForEdit(prisma, existing.id, patch);
+
+      if (req.body.removeImage === true && !req.file) {
+        await prisma.$executeRaw`
+          UPDATE "items"
+          SET image_embedding = NULL
+          WHERE id = ${existing.id}::uuid
+        `.catch(() => {});
+      }
+
+      if (
+        (newlyUploadedPublicId || req.body.removeImage === true) &&
+        existing.imagePublicId &&
+        existing.imagePublicId !== newlyUploadedPublicId &&
+        imageUploader?.deleteImage
+      ) {
+        await imageUploader.deleteImage(existing.imagePublicId).catch(() => {});
+      }
 
       await enqueueJob(prisma, {
         type: JOB_TYPE_EMBED_AND_MATCH,
@@ -296,6 +335,9 @@ export function createItemController({
 
       return res.status(200).json({ item: updated });
     } catch (err) {
+      if (newlyUploadedPublicId && imageUploader?.deleteImage) {
+        await imageUploader.deleteImage(newlyUploadedPublicId).catch(() => {});
+      }
       return next(err);
     }
   }

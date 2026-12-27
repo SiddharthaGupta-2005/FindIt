@@ -10,7 +10,6 @@ import {
   Upload,
 } from 'lucide-react';
 import { itemsApi } from '../lib/api.js';
-import { CAMPUS_ZONES } from '../lib/campusZones.js';
 import { compressAndStripExif, formatBytes } from '../lib/compressImage.js';
 import {
   ALLOWED_IMAGE_TYPES,
@@ -30,14 +29,12 @@ export function PostItemPage() {
   const paramType = searchParams.get('type');
   const paramCategory = searchParams.get('category');
   const paramLocation = searchParams.get('location');
-  const paramZoneId = searchParams.get('zoneId');
 
   const initialType = paramType === 'found' ? 'found' : 'lost';
   const initialCategory = CATEGORIES.some((c) => c.value === paramCategory)
     ? paramCategory
     : 'electronics';
   const initialLocation = paramLocation || '';
-  const initialZoneId = CAMPUS_ZONES.some((z) => z.id === paramZoneId) ? paramZoneId : '';
 
   const [type, setType] = useState(initialType);
   const [linkedLostItemId, setLinkedLostItemId] = useState(
@@ -45,7 +42,6 @@ export function PostItemPage() {
   );
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(initialCategory);
-  const [zoneId, setZoneId] = useState(initialZoneId);
   const [location, setLocation] = useState(initialLocation);
   const [occurredAt, setOccurredAt] = useState('');
   const [description, setDescription] = useState('');
@@ -262,9 +258,6 @@ export function PostItemPage() {
     formData.append('title', title.trim());
     formData.append('category', category);
     formData.append('location', location.trim());
-    if (zoneId) {
-      formData.append('zoneId', zoneId);
-    }
     if (occurredAt) {
       const parsed = new Date(occurredAt);
       if (!Number.isNaN(parsed.getTime())) {
@@ -587,30 +580,7 @@ export function PostItemPage() {
               </select>
             </div>
 
-            <div>
-              <label
-                htmlFor="item-zone"
-                className="block text-xs font-semibold text-neutral-800 mb-1.5"
-              >
-                Campus Zone
-              </label>
-              <select
-                id="item-zone"
-                value={zoneId}
-                disabled={submitting}
-                onChange={(e) => setZoneId(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
-              >
-                <option value="">Auto-detect from location</option>
-                {CAMPUS_ZONES.map((zone) => (
-                  <option key={zone.id} value={zone.id}>
-                    {zone.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
+            <div className="sm:col-span-2">
               <label
                 htmlFor="item-location"
                 className="block text-xs font-semibold text-neutral-800 mb-1.5"
