@@ -13,6 +13,7 @@ export function VisualSearchModal({ onClose }) {
   const [error, setError] = useState('');
   const [previewUrl, setPreviewUrl] = useState('');
   const [searched, setSearched] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
     function onKeyDown(e) {
@@ -28,8 +29,7 @@ export function VisualSearchModal({ onClose }) {
     };
   }, [previewUrl]);
 
-  async function handleFileSelect(event) {
-    const file = event.target.files?.[0];
+  async function processFile(file) {
     if (!file) return;
 
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
@@ -72,6 +72,17 @@ export function VisualSearchModal({ onClose }) {
     }
   }
 
+  function handleFileSelect(event) {
+    processFile(event.target.files?.[0]);
+  }
+
+  function handleDrop(event) {
+    event.preventDefault();
+    setIsDragging(false);
+    if (searching) return;
+    processFile(event.dataTransfer?.files?.[0]);
+  }
+
   return (
     <div
       role="dialog"
@@ -80,7 +91,7 @@ export function VisualSearchModal({ onClose }) {
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose?.();
       }}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
+      className="fixed inset-0 !mt-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3">
@@ -90,7 +101,7 @@ export function VisualSearchModal({ onClose }) {
             </span>
             <h2
               id="visual-search-title"
-              className="text-[1.0625rem] font-semibold tracking-[-0.02em] text-neutral-900"
+              className="text-base font-semibold tracking-tight text-neutral-900"
             >
               Search by photo
             </h2>
@@ -98,7 +109,7 @@ export function VisualSearchModal({ onClose }) {
           <div className="flex items-center gap-2">
             <kbd
               aria-hidden="true"
-              className="hidden sm:inline-flex items-center rounded-md border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-mono-tabular text-[0.6875rem] text-neutral-500"
+              className="hidden sm:inline-flex items-center rounded-md border border-neutral-200 bg-neutral-100 px-1.5 py-0.5 font-mono-tabular text-[11px] font-medium text-neutral-500"
             >
               ESC
             </kbd>
@@ -116,7 +127,17 @@ export function VisualSearchModal({ onClose }) {
         <div className="p-5 overflow-auto space-y-4">
           <label
             htmlFor="visual-search-input"
-            className="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-7 cursor-pointer hover:border-accent hover:bg-accent-subtle transition-colors"
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (!searching) setIsDragging(true);
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={`flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed px-4 py-8 cursor-pointer transition-colors ${
+              isDragging
+                ? 'border-accent bg-accent-subtle'
+                : 'border-neutral-300 bg-neutral-100 hover:border-accent hover:bg-accent-subtle'
+            }`}
           >
             {previewUrl ? (
               <img
@@ -125,15 +146,17 @@ export function VisualSearchModal({ onClose }) {
                 className="w-28 h-20 object-cover rounded-xl border border-neutral-200 shadow-sm"
               />
             ) : (
-              <span className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-neutral-200 bg-white text-accent shadow-sm">
+              <span className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-neutral-200 bg-white text-accent">
                 <Camera className="w-5 h-5" aria-hidden="true" />
               </span>
             )}
-            <span className="text-[0.875rem] font-medium text-neutral-900">
-              {searching ? 'Finding visually similar items...' : 'Upload a photo to match open items'}
+            <span className="text-sm font-semibold text-neutral-900">
+              {searching
+                ? 'Finding visually similar items...'
+                : 'Drop or upload a photo to match open items'}
             </span>
-            <span className="font-mono-tabular text-[0.7rem] text-neutral-500 text-center">
-              Processed in memory only — never saved to Cloudinary or the database.
+            <span className="font-mono-tabular text-[11px] text-neutral-500 text-center">
+              JPEG, PNG, or WebP · Processed in memory only — never stored.
             </span>
           </label>
           <input
@@ -149,7 +172,7 @@ export function VisualSearchModal({ onClose }) {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[0.8125rem] text-rose-800"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
               <span>{error}</span>
@@ -159,7 +182,7 @@ export function VisualSearchModal({ onClose }) {
           {searching && (
             <div
               role="status"
-              className="flex items-center justify-center gap-2 py-4 text-[0.875rem] text-neutral-600"
+              className="flex items-center justify-center gap-2 py-4 text-sm text-neutral-600"
             >
               <Loader2 className="w-4 h-4 animate-spin text-accent" aria-hidden="true" />
               <span>Running CLIP + CIELAB similarity search...</span>
@@ -167,21 +190,21 @@ export function VisualSearchModal({ onClose }) {
           )}
 
           {!searching && searched && results.length === 0 && (
-            <p className="text-center text-[0.875rem] text-neutral-600 py-6">
+            <p className="text-center text-sm text-neutral-600 py-6">
               No visually similar open items found yet.
             </p>
           )}
 
           {!searching && results.length > 0 && (
-            <ul className="divide-y divide-neutral-200 border border-neutral-200 rounded-xl overflow-hidden">
+            <ul className="divide-y divide-neutral-200 border border-neutral-200 rounded-2xl overflow-hidden bg-white">
               {results.map((item) => (
                 <li key={item.id}>
                   <Link
                     to={`/items/${item.id}`}
                     onClick={onClose}
-                    className="flex items-center gap-3 p-3 hover:bg-neutral-50 transition-colors"
+                    className="flex items-center gap-3 p-3.5 hover:bg-neutral-50 transition-colors"
                   >
-                    <div className="w-14 h-14 shrink-0 rounded-lg bg-neutral-100 border border-neutral-200 overflow-hidden flex items-center justify-center">
+                    <div className="w-14 h-14 shrink-0 rounded-xl bg-neutral-100 fi-blueprint-bg border border-neutral-200 overflow-hidden flex items-center justify-center">
                       {item.imageUrl ? (
                         <img
                           src={item.imageUrl}
@@ -193,15 +216,15 @@ export function VisualSearchModal({ onClose }) {
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[0.9375rem] font-semibold text-neutral-900 truncate">
+                      <p className="text-sm font-semibold text-neutral-900 truncate">
                         {item.title}
                       </p>
-                      <p className="font-mono-tabular text-[0.75rem] text-neutral-600 truncate mt-0.5">
+                      <p className="font-mono-tabular text-xs text-neutral-500 truncate mt-0.5">
                         {item.location}
                       </p>
                     </div>
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
-                      <span className="inline-flex items-center rounded-full border border-accent bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[0.7rem] font-semibold">
+                      <span className="inline-flex items-center rounded-md border border-blue-200 dark:border-blue-500/25 bg-accent-subtle text-accent px-2 py-0.5 font-mono-tabular text-[11px] font-semibold">
                         {Math.round((item.similarityScore || 0) * 100)}%
                       </span>
                       <StatusBadge value={item.type} />

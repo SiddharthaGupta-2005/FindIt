@@ -101,12 +101,20 @@ describe('FeedPage', () => {
   });
 
   it('renders empty state when API returns no items', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      mockJsonResponse(200, {
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      if (String(url).includes('/api/stats/public')) {
+        return mockJsonResponse(200, {
+          totalItems: 0,
+          returnedCount: 0,
+          openCount: 0,
+          activeMatchesCount: 0,
+        });
+      }
+      return mockJsonResponse(200, {
         items: [],
         pagination: { page: 1, limit: 12, total: 0, totalPages: 0 },
-      })
-    );
+      });
+    });
 
     render(
       <MemoryRouter>

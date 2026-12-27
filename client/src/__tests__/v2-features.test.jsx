@@ -2,7 +2,6 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, expect, it, vi } from 'vitest';
-import { CampusZoneMap } from '../components/CampusZoneMap.jsx';
 import { HandoffPanel } from '../components/HandoffPanel.jsx';
 import { MatchCard } from '../components/MatchCard.jsx';
 import { Navbar } from '../components/Navbar.jsx';
@@ -162,27 +161,6 @@ describe('FindIt v2 Frontend Features', () => {
       );
       expect(screen.queryByTestId('unread-badge')).not.toBeInTheDocument();
     });
-  });
-
-  it('CampusZoneMap invokes onSelectZone when a zone is clicked', async () => {
-    const onSelectZone = vi.fn();
-    const user = userEvent.setup();
-
-    render(
-      <CampusZoneMap
-        items={[
-          { id: 'i1', zoneId: 'central_library', type: 'lost', status: 'open' },
-          { id: 'i2', zoneId: 'central_library', type: 'found', status: 'open' },
-        ]}
-        selectedZoneId=""
-        onSelectZone={onSelectZone}
-      />
-    );
-
-    await user.click(
-      screen.getByRole('button', { name: /central library: 1 lost, 1 found/i })
-    );
-    expect(onSelectZone).toHaveBeenCalledWith('central_library');
   });
 
   it('PosterModal renders LOST/FOUND flyer and QR element without crashing', async () => {

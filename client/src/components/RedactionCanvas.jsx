@@ -132,17 +132,17 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
       className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
     >
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
-        <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3">
+        <div className="px-5 py-3.5 border-b border-neutral-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <Shield className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
             <h2
               id="redaction-dialog-title"
-              className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-neutral-900 truncate"
+              className="text-base font-bold tracking-tight text-neutral-900 truncate"
             >
               Blur sensitive info
             </h2>
             {boxes.length > 0 && (
-              <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 font-mono-tabular text-[0.6875rem] font-semibold text-neutral-700 shrink-0">
+              <span className="rounded-md border border-neutral-200 bg-neutral-100 px-2 py-0.5 font-mono-tabular text-[11px] font-semibold text-neutral-700 shrink-0">
                 {boxes.length} {boxes.length === 1 ? 'mask' : 'masks'}
               </span>
             )}

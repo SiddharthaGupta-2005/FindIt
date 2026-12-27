@@ -12,6 +12,7 @@ import {
   Package,
   Pencil,
   Share2,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -26,7 +27,6 @@ import { HandoffPanel } from '../components/HandoffPanel.jsx';
 import { MatchCard } from '../components/MatchCard.jsx';
 import { OwnerClaimsPanel } from '../components/OwnerClaimsPanel.jsx';
 import { PosterModal } from '../components/PosterModal.jsx';
-import { StatusBadge } from '../components/StatusBadge.jsx';
 
 const EVENT_LABELS = {
   POSTED: 'Report posted',
@@ -305,18 +305,18 @@ export function ItemDetailPage() {
 
   if (loading) {
     return (
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
         <p className="sr-only">Loading item details...</p>
         <div className="h-6 w-28 rounded-lg bg-neutral-200 animate-pulse" aria-hidden="true" />
         <div
           aria-hidden="true"
-          className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+          className="bg-white border border-neutral-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12"
         >
-          <div className="lg:col-span-6 bg-neutral-100 aspect-[4/3] lg:min-h-[360px] animate-pulse" />
-          <div className="lg:col-span-6 p-5 sm:p-8 space-y-4">
+          <div className="lg:col-span-6 bg-neutral-100 aspect-[4/3] lg:min-h-[340px] animate-pulse" />
+          <div className="lg:col-span-6 p-6 sm:p-7 space-y-4">
             <div className="flex gap-2">
-              <div className="h-5 w-16 rounded-full bg-neutral-200 animate-pulse" />
-              <div className="h-5 w-16 rounded-full bg-neutral-200 animate-pulse" />
+              <div className="h-5 w-16 rounded-md bg-neutral-200 animate-pulse" />
+              <div className="h-5 w-16 rounded-md bg-neutral-200 animate-pulse" />
             </div>
             <div className="h-8 w-3/4 rounded-lg bg-neutral-200 animate-pulse" />
             <div className="space-y-2 pt-2">
@@ -337,20 +337,20 @@ export function ItemDetailPage() {
     return (
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-16">
         <div className="bg-white border border-neutral-200 rounded-2xl p-8">
-          <div className="flex items-start gap-2.5 text-rose-800">
+          <div className="flex items-start gap-2.5 text-rose-600 dark:text-rose-400">
             <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
             <div>
-              <h1 className="text-[1.25rem] font-semibold text-neutral-900">
+              <h1 className="text-xl font-bold text-neutral-900">
                 Item unavailable
               </h1>
-              <p className="mt-1.5 text-[0.9375rem] text-neutral-600">
+              <p className="mt-1.5 text-sm text-neutral-600">
                 {error || 'This item could not be found.'}
               </p>
             </div>
           </div>
           <Link
             to="/"
-            className="mt-6 inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-4 py-2 text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-50 transition-colors"
+            className="mt-6 inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-50 transition-colors"
           >
             <ArrowLeft className="w-4 h-4" aria-hidden="true" />
             Back to browse
@@ -362,13 +362,17 @@ export function ItemDetailPage() {
 
   const aiProcessing =
     item.embeddingStatus === 'pending' || item.embeddingStatus === 'processing';
+  const aiReady = item.embeddingStatus === 'ready';
+  const locationDisplay = item.zoneId
+    ? `${getZoneLabel(item.zoneId)} · ${item.location}`
+    : item.location;
 
   return (
-    <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-8">
+    <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <Link
           to="/"
-          className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-900 transition-colors"
         >
           <ArrowLeft className="w-4 h-4" aria-hidden="true" />
           Back to browse
@@ -378,9 +382,9 @@ export function ItemDetailPage() {
           <button
             type="button"
             onClick={() => setShowPoster(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-1.5 text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-100 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs sm:text-sm font-semibold text-neutral-900 hover:bg-neutral-50 transition-colors"
           >
-            <Share2 className="w-3.5 h-3.5" aria-hidden="true" />
+            <Share2 className="w-3.5 h-3.5 text-accent" aria-hidden="true" />
             Share / Print Poster
           </button>
 
@@ -388,7 +392,7 @@ export function ItemDetailPage() {
             <button
               type="button"
               onClick={() => setShowReport(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:bg-rose-50 hover:text-rose-800 hover:border-rose-300 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-neutral-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 transition-colors"
             >
               <Flag className="w-3.5 h-3.5" aria-hidden="true" />
               Report
@@ -397,21 +401,9 @@ export function ItemDetailPage() {
         </div>
       </div>
 
-      {aiProcessing && (
-        <div
-          role="status"
-          className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-[0.8125rem] font-medium text-blue-900"
-        >
-          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
-          <span>Analyzing photo &amp; finding matches…</span>
-          <span className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.05em] text-blue-800 border-l border-blue-200 pl-2">
-            {item.embeddingStatus}
-          </span>
-        </div>
-      )}
-
-      <article className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12">
-        <div className="lg:col-span-6 bg-neutral-100 border-b lg:border-b-0 lg:border-r border-neutral-200 aspect-[4/3] lg:aspect-auto flex items-center justify-center overflow-hidden">
+      {/* Hero Split Card */}
+      <article className="bg-white border border-neutral-200 rounded-2xl overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        <div className="lg:col-span-6 bg-neutral-100 fi-blueprint-bg border-b lg:border-b-0 lg:border-r border-neutral-200 aspect-[4/3] lg:aspect-auto lg:min-h-[340px] flex items-center justify-center overflow-hidden">
           {item.imageUrl ? (
             <img
               src={item.imageUrl}
@@ -420,82 +412,84 @@ export function ItemDetailPage() {
             />
           ) : (
             <div className="flex flex-col items-center justify-center gap-2 text-neutral-500 p-8">
-              <Package className="w-12 h-12 stroke-[1.5]" aria-hidden="true" />
-              <span className="font-mono-tabular text-[0.8125rem]">
-                No photo uploaded
+              <Package className="w-14 h-14 stroke-[1.4]" aria-hidden="true" />
+              <span className="font-mono-tabular text-xs uppercase tracking-[0.06em]">
+                {CATEGORY_LABELS[item.category] || 'No photo uploaded'}
               </span>
             </div>
           )}
         </div>
 
-        <div className="lg:col-span-6 p-5 sm:p-8 flex flex-col gap-5">
+        <div className="lg:col-span-6 p-6 sm:p-7 flex flex-col gap-5">
           <div className="flex items-center gap-2 flex-wrap">
-            <StatusBadge value={item.type} />
-            <StatusBadge value={item.status} />
-            <span className="rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-0.5 font-mono-tabular text-[0.7rem] font-medium text-neutral-600">
-              {CATEGORY_LABELS[item.category] || item.category}
+            <span
+              className={`rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.04em] ${
+                item.type === 'found'
+                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
+              }`}
+            >
+              {item.type}
             </span>
+            <span className="rounded-md border border-neutral-200 bg-neutral-100 px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.04em] text-neutral-700">
+              {item.status}
+            </span>
+            {aiProcessing ? (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 rounded-md bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold"
+              >
+                <Loader2 className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
+                AI Indexing · {item.embeddingStatus}
+              </span>
+            ) : aiReady ? (
+              <span className="inline-flex items-center gap-1.5 rounded-md bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold">
+                <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
+                AI Indexed · Dual CLIP + CIELAB Ready
+              </span>
+            ) : null}
           </div>
 
-          <h1 className="text-[1.75rem] font-bold tracking-[-0.03em] leading-tight text-neutral-900">
-            {item.title}
-          </h1>
+          <div className="space-y-2.5">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight leading-tight text-neutral-900">
+              {item.title}
+            </h1>
+            <p className="text-sm sm:text-[0.9375rem] text-neutral-600 leading-relaxed whitespace-pre-wrap">
+              {item.description}
+            </p>
+          </div>
 
-          <p className="text-[0.9375rem] text-neutral-700 whitespace-pre-wrap">
-            {item.description}
-          </p>
-
-          <dl className="pt-4 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-[0.8125rem]">
+          <dl className="pt-4 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs sm:text-[0.8125rem]">
             <div>
-              <dt className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
-                Location
-              </dt>
-              <dd className="mt-1 font-mono-tabular text-neutral-900 flex items-center gap-1.5">
-                <MapPin className="w-3.5 h-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
-                <span>
-                  {item.location}
-                  {item.zoneId ? ` (${getZoneLabel(item.zoneId)})` : ''}
-                </span>
+              <dt className="text-neutral-500 font-medium">Location &amp; Zone</dt>
+              <dd className="mt-1 font-medium text-neutral-900 flex items-start gap-1.5">
+                <MapPin className="w-3.5 h-3.5 mt-0.5 shrink-0 text-accent" aria-hidden="true" />
+                <span>{locationDisplay}</span>
               </dd>
             </div>
             <div>
-              <dt className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
-                Posted
-              </dt>
-              <dd className="mt-1 font-mono-tabular text-neutral-900">
-                {formatShortDate(item.createdAt)}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
-                Reported by
-              </dt>
+              <dt className="text-neutral-500 font-medium">Reported By</dt>
               <dd className="mt-1 text-neutral-900 font-medium">
-                {item.user?.name || 'Campus member'}
-              </dd>
-            </div>
-            <div>
-              <dt className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
-                Reference ID
-              </dt>
-              <dd className="mt-1 font-mono-tabular text-neutral-700 uppercase">
-                {String(item.id || '').slice(0, 8)}
+                {item.user?.name || 'Campus member'}{' '}
+                <span className="text-neutral-500 font-mono-tabular font-normal">
+                  · {formatShortDate(item.createdAt)}
+                </span>
               </dd>
             </div>
           </dl>
 
           {isOwner && (
-            <div className="mt-auto pt-5 border-t border-neutral-200 space-y-3">
-              <div className="flex flex-wrap items-center gap-2.5">
+            <div className="mt-auto pt-4 border-t border-neutral-200 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
                 {((item.type === 'found' && item.status === 'claimed') ||
                   (item.type === 'lost' && item.status === 'open')) && (
                   <button
                     type="button"
                     disabled={busyAction !== ''}
                     onClick={handleResolve}
-                    className="inline-flex items-center gap-1.5 rounded-xl shadow-sm bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-accent hover:bg-accent-hover text-white px-4 py-2 text-xs font-semibold disabled:opacity-60 transition-colors"
                   >
-                    <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                    <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                     {busyAction === 'resolve'
                       ? 'Updating...'
                       : item.type === 'lost'
@@ -509,7 +503,7 @@ export function ItemDetailPage() {
                     type="button"
                     disabled={busyAction !== ''}
                     onClick={openEditModal}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-100 disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-800 hover:bg-neutral-100 disabled:opacity-60 transition-colors"
                   >
                     <Pencil className="w-3.5 h-3.5" aria-hidden="true" />
                     Edit post
@@ -521,17 +515,17 @@ export function ItemDetailPage() {
                     type="button"
                     disabled={busyAction !== ''}
                     onClick={() => setConfirmDelete(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3.5 py-2 text-[0.8125rem] font-medium text-neutral-700 hover:bg-rose-50 hover:text-rose-800 hover:border-rose-300 disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-500/40 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 disabled:opacity-60 transition-colors"
                   >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     Delete post
                   </button>
                 )}
               </div>
 
               {confirmDelete && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 p-3.5 space-y-2.5">
-                  <p className="text-[0.8125rem] text-rose-900">
+                <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 space-y-2.5">
+                  <p className="text-xs text-neutral-800">
                     Delete this post permanently? This also removes any uploaded photo and matches.
                   </p>
                   <div className="flex items-center gap-2">
@@ -539,7 +533,7 @@ export function ItemDetailPage() {
                       type="button"
                       disabled={busyAction === 'delete'}
                       onClick={handleDelete}
-                      className="rounded-xl bg-rose-700 text-white px-3.5 py-1.5 text-[0.8125rem] font-medium hover:bg-rose-800 disabled:opacity-60 transition-colors"
+                      className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 transition-colors"
                     >
                       {busyAction === 'delete' ? 'Deleting...' : 'Confirm delete'}
                     </button>
@@ -547,7 +541,7 @@ export function ItemDetailPage() {
                       type="button"
                       disabled={busyAction === 'delete'}
                       onClick={() => setConfirmDelete(false)}
-                      className="rounded-xl border border-neutral-300 bg-white px-3.5 py-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+                      className="rounded-xl border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors"
                     >
                       Cancel
                     </button>
@@ -559,9 +553,19 @@ export function ItemDetailPage() {
         </div>
       </article>
 
-      {isOwner ? (
-        <div className="space-y-6">
-          {item.type === 'found' && (
+      {/* Verification & Handoff Workflow Card */}
+      <section className="bg-white border border-neutral-200 rounded-2xl p-5 sm:p-6 space-y-5">
+        <div className="pb-4 border-b border-neutral-200">
+          <h2 className="text-lg font-bold tracking-tight text-neutral-900">
+            Verification &amp; Handoff Workflow
+          </h2>
+          <p className="text-xs sm:text-sm text-neutral-600 mt-0.5">
+            Contact details remain privacy-gated until ownership is verified and approved.
+          </p>
+        </div>
+
+        {isOwner ? (
+          item.type === 'found' ? (
             <OwnerClaimsPanel
               itemId={item.id}
               itemStatus={item.status}
@@ -571,231 +575,240 @@ export function ItemDetailPage() {
                 setRefreshKey((prev) => prev + 1);
               }}
             />
-          )}
-
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-neutral-900">
-                AI matches for this item
-              </h2>
-              <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 font-mono-tabular text-[0.75rem] font-semibold text-neutral-700">
-                {matches.length}
-              </span>
-            </div>
-            {matches.length === 0 ? (
-              <div className="bg-white border border-neutral-200 rounded-2xl p-6 text-[0.875rem] text-neutral-600">
-                No suggested matches yet. New matching posts will appear here automatically.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {matches.map((match) => (
-                  <MatchCard
-                    key={match.id}
-                    match={match}
-                    currentUserId={user.id}
-                    onDismiss={handleDismissMatch}
-                    dismissing={dismissingId === match.id}
-                  />
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {item.type === 'found' && user && myClaim?.status === 'approved' ? (
-            <>
-              <ContactRevealCard
-                claimStatus="approved"
-                contact={myClaim.item?.user}
-                label="Claim approved — finder contact unlocked"
-              />
-              <HandoffPanel
-                role="claimant"
-                itemId={item.id}
-                handoffCode={myClaim.handoffCode}
-                verified={item.status === 'resolved' || Boolean(myClaim.handoffVerifiedAt)}
-              />
-            </>
-          ) : item.status !== 'open' ? (
-            <div className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-4 text-[0.9375rem] text-blue-900">
-              This item is currently marked{' '}
-              <strong className="uppercase font-mono-tabular">{item.status}</strong> and is no
-              longer accepting new claims.
-            </div>
-          ) : item.type === 'found' ? (
-            user ? (
-              claimsLoading ? (
-                <p className="font-mono-tabular text-[0.8125rem] text-neutral-600">
-                  Checking your claim status...
-                </p>
-              ) : myClaim?.status === 'needs_info' ? (
-                <section className="bg-white border border-amber-300 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
-                  <div className="flex items-start gap-2.5">
-                    <MessageSquare className="w-5 h-5 text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
-                    <div>
-                      <h2 className="text-[1.125rem] font-semibold text-neutral-900">
-                        Finder asked 1 follow-up question
-                      </h2>
-                      <p className="text-[0.875rem] text-neutral-600 mt-1">
-                        Reply once below. Contact emails stay hidden until approved.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-[0.9375rem] text-amber-900 font-medium">
-                    {myClaim.clarificationQuestion}
-                  </div>
-                  <form onSubmit={handleReplyClarification} className="space-y-3">
-                    <textarea
-                      rows={3}
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      placeholder="Write your clarification answer..."
-                      className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
-                    />
-                    <button
-                      type="submit"
-                      disabled={busyAction === 'reply'}
-                      className="rounded-xl bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
-                    >
-                      {busyAction === 'reply' ? 'Sending...' : 'Send reply'}
-                    </button>
-                  </form>
-                </section>
-              ) : myClaim?.status === 'pending' ? (
-                <section className="bg-white border border-amber-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-3">
-                  <div className="flex items-start gap-2.5">
-                    <Clock className="w-5 h-5 text-amber-700 mt-0.5 shrink-0" aria-hidden="true" />
-                    <div>
-                      <h2 className="text-[1.125rem] font-semibold text-neutral-900">
-                        Claim Pending Review
-                      </h2>
-                      <p className="text-[0.875rem] text-neutral-600 mt-1">
-                        Your verification answer has been submitted to the finder. Contact details
-                        will unlock once approved.
-                      </p>
-                    </div>
-                  </div>
-                  <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4">
-                    <p className="text-[0.75rem] font-mono-tabular text-neutral-600 mb-1">
-                      Your submitted answer
-                    </p>
-                    <p className="text-[0.9375rem] text-neutral-900">{myClaim.answer}</p>
-                  </div>
-                  {myClaim.clarificationAnswer && (
-                    <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4">
-                      <p className="text-[0.75rem] font-mono-tabular text-neutral-600 mb-1">
-                        Your follow-up reply
-                      </p>
-                      <p className="text-[0.9375rem] text-neutral-900">
-                        {myClaim.clarificationAnswer}
-                      </p>
-                    </div>
-                  )}
-                </section>
-              ) : (
-                <div className="space-y-4">
-                  {myClaim?.status === 'rejected' && (
-                    <div
-                      role="status"
-                      className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-[0.875rem] text-amber-900"
-                    >
-                      <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-amber-700" aria-hidden="true" />
-                      <span>
-                        Your previous claim attempt was rejected. You may submit another
-                        verification answer if you have additional details.
+          ) : (
+            <p className="text-sm text-neutral-600">
+              When another student finds this item, their report will appear in your AI matches below.
+            </p>
+          )
+        ) : item.type === 'found' && user && myClaim?.status === 'approved' ? (
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <ContactRevealCard
+              claimStatus="approved"
+              contact={myClaim.item?.user}
+              label="Claim Approved · Verified Contact Unlocked"
+            />
+            <HandoffPanel
+              role="claimant"
+              itemId={item.id}
+              handoffCode={myClaim.handoffCode}
+              verified={item.status === 'resolved' || Boolean(myClaim.handoffVerifiedAt)}
+            />
+          </div>
+        ) : item.status !== 'open' ? (
+          <div className="rounded-xl border border-blue-200 dark:border-blue-500/25 bg-accent-subtle px-5 py-4 text-sm text-neutral-800">
+            This item is currently marked{' '}
+            <strong className="uppercase font-mono-tabular text-accent">{item.status}</strong> and is no
+            longer accepting new claims.
+          </div>
+        ) : item.type === 'found' ? (
+          user ? (
+            claimsLoading ? (
+              <p className="font-mono-tabular text-xs text-neutral-600">
+                Checking your claim status...
+              </p>
+            ) : myClaim?.status === 'needs_info' ? (
+              <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 space-y-4">
+                <div className="flex items-start gap-2.5">
+                  <MessageSquare className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                        Needs info
                       </span>
+                      <h3 className="text-sm sm:text-base font-bold text-neutral-900">
+                        Finder asked 1 follow-up question
+                      </h3>
                     </div>
-                  )}
-                  <ClaimForm
-                    item={item}
-                    onSubmitted={(createdClaim) => {
-                      if (createdClaim) {
-                        setMyClaim(createdClaim);
-                      }
-                    }}
+                    <p className="text-xs sm:text-[0.8125rem] text-neutral-600">
+                      Reply once below. Contact emails stay hidden until approved.
+                    </p>
+                  </div>
+                </div>
+                <div className="bg-white border border-amber-500/25 rounded-xl p-4 text-sm text-neutral-900 font-medium">
+                  {myClaim.clarificationQuestion}
+                </div>
+                <form onSubmit={handleReplyClarification} className="space-y-3">
+                  <textarea
+                    rows={3}
+                    value={replyText}
+                    onChange={(e) => setReplyText(e.target.value)}
+                    placeholder="Write your clarification answer..."
+                    className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                   />
+                  <button
+                    type="submit"
+                    disabled={busyAction === 'reply'}
+                    className="rounded-xl bg-accent hover:bg-accent-hover text-white px-4 py-2 text-xs font-semibold disabled:opacity-60 transition-colors"
+                  >
+                    {busyAction === 'reply' ? 'Sending...' : 'Send reply'}
+                  </button>
+                </form>
+              </div>
+            ) : myClaim?.status === 'pending' ? (
+              <div className="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-5 space-y-3">
+                <div className="flex items-start gap-2.5">
+                  <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
+                  <div>
+                    <h3 className="text-base font-bold text-neutral-900">
+                      Claim Pending Review
+                    </h3>
+                    <p className="text-xs sm:text-[0.8125rem] text-neutral-600 mt-0.5">
+                      Your verification answer has been submitted to the finder. Contact details
+                      will unlock once approved.
+                    </p>
+                  </div>
                 </div>
-              )
-            ) : (
-              <div className="bg-white border border-neutral-200 rounded-2xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-[1.125rem] font-semibold text-neutral-900">
-                    Think this is yours?
-                  </h2>
-                  <p className="text-[0.875rem] text-neutral-600 mt-1">
-                    Sign in with Google to answer the finder's verification question.
+                <div className="bg-white border border-neutral-200 rounded-xl p-4">
+                  <p className="text-[11px] font-mono-tabular uppercase tracking-wide text-neutral-500 mb-1">
+                    Your submitted answer
                   </p>
+                  <p className="text-sm text-neutral-900">{myClaim.answer}</p>
                 </div>
-                <Link
-                  to="/login"
-                  state={{ from: { pathname: `/items/${item.id}` } }}
-                  className="inline-flex items-center justify-center rounded-xl bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors whitespace-nowrap"
-                >
-                  Sign in to claim
-                </Link>
+                {myClaim.clarificationAnswer && (
+                  <div className="bg-white border border-neutral-200 rounded-xl p-4">
+                    <p className="text-[11px] font-mono-tabular uppercase tracking-wide text-neutral-500 mb-1">
+                      Your follow-up reply
+                    </p>
+                    <p className="text-sm text-neutral-900">
+                      {myClaim.clarificationAnswer}
+                    </p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {myClaim?.status === 'rejected' && (
+                  <div
+                    role="status"
+                    className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-neutral-800"
+                  >
+                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <span>
+                      Your previous claim attempt was rejected. You may submit another
+                      verification answer if you have additional details.
+                    </span>
+                  </div>
+                )}
+                <ClaimForm
+                  item={item}
+                  onSubmitted={(createdClaim) => {
+                    if (createdClaim) {
+                      setMyClaim(createdClaim);
+                    }
+                  }}
+                />
               </div>
             )
-          ) : item.type === 'lost' ? (
-            <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          ) : (
+            <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <h2 className="text-[1.125rem] font-semibold text-neutral-900">
-                  Found this item?
-                </h2>
-                <p className="text-[0.875rem] text-neutral-600 mt-1">
-                  Post a Found report with a verification question so AI matching pairs it with
-                  this owner automatically.
+                <h3 className="text-base font-bold text-neutral-900">
+                  Think this is yours?
+                </h3>
+                <p className="text-xs sm:text-sm text-neutral-600 mt-0.5">
+                  Sign in with Google to answer the finder's verification question.
                 </p>
               </div>
               <Link
-                to={`/post?${new URLSearchParams({
-                  type: 'found',
-                  lostItemId: item.id,
-                  ...(item.category ? { category: item.category } : {}),
-                  ...(item.location ? { location: item.location } : {}),
-                }).toString()}`}
-                className="inline-flex items-center justify-center rounded-xl shadow-sm bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors whitespace-nowrap"
+                to="/login"
+                state={{ from: { pathname: `/items/${item.id}` } }}
+                className="inline-flex items-center justify-center rounded-xl bg-accent hover:bg-accent-hover text-white px-4 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
               >
-                I found this
+                Sign in to claim
               </Link>
             </div>
-          ) : null}
-        </div>
+          )
+        ) : (
+          <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h3 className="text-base font-bold text-neutral-900">
+                Found this item?
+              </h3>
+              <p className="text-xs sm:text-sm text-neutral-600 mt-0.5">
+                Post a Found report with a verification question so AI matching pairs it with
+                this owner automatically.
+              </p>
+            </div>
+            <Link
+              to={`/post?${new URLSearchParams({
+                type: 'found',
+                lostItemId: item.id,
+                ...(item.category ? { category: item.category } : {}),
+                ...(item.location ? { location: item.location } : {}),
+              }).toString()}`}
+              className="inline-flex items-center justify-center rounded-xl bg-accent hover:bg-accent-hover text-white px-4 py-2 text-xs sm:text-sm font-semibold transition-colors whitespace-nowrap"
+            >
+              I found this
+            </Link>
+          </div>
+        )}
+      </section>
+
+      {isOwner && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold tracking-tight text-neutral-900">
+              AI matches for this item
+            </h2>
+            <span className="rounded-md border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 font-mono-tabular text-xs font-semibold text-neutral-700">
+              {matches.length}
+            </span>
+          </div>
+          {matches.length === 0 ? (
+            <div className="bg-white border border-neutral-200 rounded-2xl p-6 text-sm text-neutral-600">
+              No suggested matches yet. New matching posts will appear here automatically.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {matches.map((match) => (
+                <MatchCard
+                  key={match.id}
+                  match={match}
+                  currentUserId={user.id}
+                  onDismiss={handleDismissMatch}
+                  dismissing={dismissingId === match.id}
+                />
+              ))}
+            </div>
+          )}
+        </section>
       )}
 
       {timeline.length > 0 && (
         <section
           aria-label="Chain of custody timeline"
-          className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5"
+          className="bg-white border border-neutral-200 rounded-2xl p-5 sm:p-6 space-y-5"
         >
           <div className="flex items-center justify-between gap-2 pb-4 border-b border-neutral-200">
-            <h2 className="text-[1.125rem] font-semibold tracking-[-0.015em] text-neutral-900">
+            <h2 className="text-lg font-bold tracking-tight text-neutral-900">
               Chain-of-custody timeline
             </h2>
-            <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 font-mono-tabular text-[0.75rem] font-semibold text-neutral-700">
+            <span className="rounded-md border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 font-mono-tabular text-xs font-semibold text-neutral-700">
               {timeline.length} {timeline.length === 1 ? 'event' : 'events'}
             </span>
           </div>
-          <ol className="relative border-l border-neutral-200 ml-2 space-y-4">
+          <ol className="relative border-l border-neutral-200 ml-1.5 space-y-4">
             {timeline.map((evt) => (
               <li key={evt.id} className="pl-5 relative">
                 <span
-                  className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-white dark:border-[#14171d]"
+                  className="absolute -left-[5.5px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-white dark:border-[#14171d]"
                   aria-hidden="true"
                 />
                 <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-4">
-                  <p className="text-[0.875rem] font-medium text-neutral-900">
-                    {EVENT_LABELS[evt.eventType] || evt.eventType}
-                  </p>
-                  <p className="font-mono-tabular text-[0.75rem] text-neutral-500 shrink-0">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-neutral-900">
+                      {EVENT_LABELS[evt.eventType] || evt.eventType}
+                    </p>
+                    {evt.actor?.name && (
+                      <p className="text-xs text-neutral-600 mt-0.5">
+                        by {evt.actor.name}
+                      </p>
+                    )}
+                  </div>
+                  <p className="font-mono-tabular text-xs text-neutral-500 shrink-0">
                     {formatShortDate(evt.createdAt)}
                   </p>
                 </div>
-                {evt.actor?.name && (
-                  <p className="font-mono-tabular text-[0.7rem] text-neutral-500 mt-0.5">
-                    by {evt.actor.name}
-                  </p>
-                )}
               </li>
             ))}
           </ol>
@@ -816,7 +829,7 @@ export function ItemDetailPage() {
             className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden"
           >
             <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
-              <h2 id="edit-item-title" className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-neutral-900">
+              <h2 id="edit-item-title" className="text-base font-bold tracking-tight text-neutral-900">
                 Edit post
               </h2>
               <button
@@ -830,7 +843,7 @@ export function ItemDetailPage() {
             </div>
             <div className="p-5 sm:p-6 space-y-3">
               <div>
-                <label htmlFor="edit-title" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                <label htmlFor="edit-title" className="block text-xs font-semibold text-neutral-700 mb-1">
                   Title
                 </label>
                 <input
@@ -840,19 +853,19 @@ export function ItemDetailPage() {
                   value={editForm.title}
                   onChange={(e) => setEditForm((p) => ({ ...p, title: e.target.value }))}
                   placeholder="Title"
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label htmlFor="edit-category" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                  <label htmlFor="edit-category" className="block text-xs font-semibold text-neutral-700 mb-1">
                     Category
                   </label>
                   <select
                     id="edit-category"
                     value={editForm.category}
                     onChange={(e) => setEditForm((p) => ({ ...p, category: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c.value} value={c.value}>
@@ -862,14 +875,14 @@ export function ItemDetailPage() {
                   </select>
                 </div>
                 <div>
-                  <label htmlFor="edit-zone" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                  <label htmlFor="edit-zone" className="block text-xs font-semibold text-neutral-700 mb-1">
                     Campus zone
                   </label>
                   <select
                     id="edit-zone"
                     value={editForm.zoneId}
                     onChange={(e) => setEditForm((p) => ({ ...p, zoneId: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                   >
                     <option value="">Auto-detect zone</option>
                     {CAMPUS_ZONES.map((z) => (
@@ -881,7 +894,7 @@ export function ItemDetailPage() {
                 </div>
               </div>
               <div>
-                <label htmlFor="edit-location" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                <label htmlFor="edit-location" className="block text-xs font-semibold text-neutral-700 mb-1">
                   Location
                 </label>
                 <input
@@ -891,11 +904,11 @@ export function ItemDetailPage() {
                   value={editForm.location}
                   onChange={(e) => setEditForm((p) => ({ ...p, location: e.target.value }))}
                   placeholder="Location"
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                 />
               </div>
               <div>
-                <label htmlFor="edit-description" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                <label htmlFor="edit-description" className="block text-xs font-semibold text-neutral-700 mb-1">
                   Description
                 </label>
                 <textarea
@@ -905,12 +918,12 @@ export function ItemDetailPage() {
                   value={editForm.description}
                   onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))}
                   placeholder="Description"
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                 />
               </div>
               {item.type === 'found' && (
                 <div>
-                  <label htmlFor="edit-question" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                  <label htmlFor="edit-question" className="block text-xs font-semibold text-neutral-700 mb-1">
                     Verification question
                   </label>
                   <input
@@ -921,7 +934,7 @@ export function ItemDetailPage() {
                       setEditForm((p) => ({ ...p, verificationQuestion: e.target.value }))
                     }
                     placeholder="Verification question"
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                   />
                 </div>
               )}
@@ -930,14 +943,14 @@ export function ItemDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowEdit(false)}
-                className="rounded-xl border border-neutral-300 bg-white px-4 py-2 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+                className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyAction === 'edit'}
-                className="rounded-xl bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
+                className="rounded-xl bg-accent hover:bg-accent-hover text-white px-4 py-2 text-xs font-semibold disabled:opacity-60 transition-colors"
               >
                 {busyAction === 'edit' ? 'Saving...' : 'Save changes'}
               </button>
@@ -958,7 +971,7 @@ export function ItemDetailPage() {
             className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-md w-full overflow-hidden"
           >
             <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
-              <h2 id="report-item-title" className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-neutral-900">
+              <h2 id="report-item-title" className="text-base font-bold tracking-tight text-neutral-900">
                 Report post
               </h2>
               <button
@@ -972,7 +985,7 @@ export function ItemDetailPage() {
             </div>
             <div className="p-5 sm:p-6 space-y-3">
               <div>
-                <label htmlFor="report-reason" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                <label htmlFor="report-reason" className="block text-xs font-semibold text-neutral-700 mb-1">
                   Reason
                 </label>
                 <select
@@ -980,7 +993,7 @@ export function ItemDetailPage() {
                   aria-label="Report reason"
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                 >
                   {REPORT_REASONS.map((r) => (
                     <option key={r.value} value={r.value}>
@@ -990,7 +1003,7 @@ export function ItemDetailPage() {
                 </select>
               </div>
               <div>
-                <label htmlFor="report-notes" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                <label htmlFor="report-notes" className="block text-xs font-semibold text-neutral-700 mb-1">
                   Details (optional)
                 </label>
                 <textarea
@@ -999,7 +1012,7 @@ export function ItemDetailPage() {
                   value={reportNotes}
                   onChange={(e) => setReportNotes(e.target.value)}
                   placeholder="Optional details for moderators..."
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                 />
               </div>
             </div>
@@ -1007,14 +1020,14 @@ export function ItemDetailPage() {
               <button
                 type="button"
                 onClick={() => setShowReport(false)}
-                className="rounded-xl border border-neutral-300 bg-white px-4 py-2 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+                className="rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyAction === 'report'}
-                className="rounded-xl bg-rose-700 text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-rose-800 disabled:opacity-60 transition-colors"
+                className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-semibold disabled:opacity-60 transition-colors"
               >
                 {busyAction === 'report' ? 'Submitting...' : 'Submit report'}
               </button>

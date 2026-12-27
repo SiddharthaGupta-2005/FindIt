@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useNotifications } from '../hooks/useNotifications.js';
 import { formatShortDate } from '../lib/constants.js';
@@ -10,8 +10,10 @@ export function NotificationBell({
   unreadCount: externalUnreadCount,
   markRead: externalMarkRead,
   markAllRead: externalMarkAllRead,
+  closeSignal,
 }) {
   const navigate = useNavigate();
+  const location = useLocation();
   const containerRef = useRef(null);
   const [open, setOpen] = useState(false);
   const useExternal = externalNotifications !== undefined;
@@ -21,6 +23,10 @@ export function NotificationBell({
   const unreadCount = useExternal ? (externalUnreadCount ?? 0) : hookState.unreadCount;
   const markRead = useExternal ? externalMarkRead : hookState.markRead;
   const markAllRead = useExternal ? externalMarkAllRead : hookState.markAllRead;
+
+  useEffect(() => {
+    setOpen(false);
+  }, [location.pathname, closeSignal]);
 
   useEffect(() => {
     function handleOutside(event) {
@@ -60,13 +66,13 @@ export function NotificationBell({
         onClick={() => setOpen((prev) => !prev)}
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         aria-expanded={open}
-        className="relative inline-flex items-center justify-center p-2 rounded-lg border border-neutral-300 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
+        className="w-9 h-9 rounded-xl border border-neutral-200 flex items-center justify-center relative bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors shrink-0"
       >
         <Bell className="w-4 h-4" aria-hidden="true" />
         {unreadCount > 0 && (
           <span
             data-testid="unread-badge"
-            className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white font-mono-tabular text-[0.65rem] font-bold flex items-center justify-center"
+            className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-mono-tabular font-bold flex items-center justify-center leading-none"
           >
             {unreadCount > 9 ? '9+' : unreadCount}
           </span>

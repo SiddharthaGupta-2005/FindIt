@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, MapPin, Package } from 'lucide-react';
+import { Package } from 'lucide-react';
+import { getZoneLabel } from '../lib/campusZones.js';
 import { CATEGORY_LABELS } from '../lib/constants.js';
 import { StatusBadge } from './StatusBadge.jsx';
 
@@ -12,35 +13,69 @@ const DISMISS_REASONS = [
 ];
 
 const TIER_STYLES = {
-  strong: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-  likely: 'bg-blue-50 text-blue-800 border-blue-200',
-  possible: 'bg-amber-50 text-amber-800 border-amber-200',
+  strong:
+    'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+  likely:
+    'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25',
+  possible:
+    'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
 };
 
-function ItemMiniPreview({ item, label }) {
+const ROLE_PILL_STYLES = {
+  rose: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
+  blue: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25',
+  emerald:
+    'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+};
+
+function formatItemLocation(item) {
+  const zoneLabel = item.zoneId ? getZoneLabel(item.zoneId) : '';
+  const location = item.location || '';
+  if (zoneLabel && location) {
+    if (location.toLowerCase().includes(zoneLabel.toLowerCase())) {
+      return location;
+    }
+    return `${zoneLabel} · ${location}`;
+  }
+  return location || zoneLabel || CATEGORY_LABELS[item.category] || item.category || '';
+}
+
+function ItemMiniPreview({ item, label, pillTone }) {
+  const locationText = formatItemLocation(item);
+
   return (
-    <div className="flex gap-3.5 min-w-0">
-      <div className="w-16 h-16 sm:w-20 sm:h-20 shrink-0 rounded-xl bg-neutral-100 border border-neutral-200 overflow-hidden flex items-center justify-center">
+    <div className="border border-neutral-200 rounded-xl p-3.5 flex items-center gap-3.5 min-w-0">
+      <div
+        className={`w-14 h-14 shrink-0 rounded-xl border border-neutral-200 overflow-hidden flex items-center justify-center ${
+          item.imageUrl ? 'bg-neutral-100' : 'fi-blueprint-bg'
+        }`}
+      >
         {item.imageUrl ? (
-          <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
+          <img
+            src={item.imageUrl}
+            alt={item.title}
+            className="w-full h-full object-cover"
+          />
         ) : (
-          <Package className="w-5 h-5 text-neutral-500" aria-hidden="true" />
+          <Package className="w-6 h-6 text-neutral-500" aria-hidden="true" />
         )}
       </div>
-      <div className="min-w-0 flex-1 flex flex-col justify-center">
-        <p className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+      <div className="min-w-0 flex-1">
+        <span
+          className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap ${
+            ROLE_PILL_STYLES[pillTone] || ROLE_PILL_STYLES.blue
+          }`}
+        >
           {label}
-        </p>
-        <p className="text-[0.9375rem] font-semibold text-neutral-900 truncate mt-0.5">
+        </span>
+        <p className="text-sm font-bold text-neutral-900 truncate mt-1">
           {item.title}
         </p>
-        <p className="text-[0.8125rem] text-neutral-600 flex items-center gap-1.5 mt-1 truncate">
-          <MapPin className="w-3.5 h-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
-          <span className="truncate font-mono-tabular">{item.location}</span>
-        </p>
-        <p className="font-mono-tabular text-[0.75rem] text-neutral-500 mt-0.5">
-          {CATEGORY_LABELS[item.category] || item.category}
-        </p>
+        {locationText && (
+          <p className="text-xs text-neutral-500 truncate mt-0.5">
+            {locationText}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -54,7 +89,15 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
   const counterpartItem = isLostOwner ? match.foundItem : match.lostItem;
   const scorePct = Math.round((match.similarityScore || 0) * 100);
   const tier = match.confidenceTier ? String(match.confidenceTier).toLowerCase() : '';
+  const tierClass =
+    TIER_STYLES[tier] ||
+    'bg-neutral-500/10 text-neutral-600 dark:text-neutral-300 border-neutral-500/25';
   const reasons = Array.isArray(match.matchReasons) ? match.matchReasons : [];
+
+  const ownPillLabel = ownItem.type === 'lost' ? 'YOUR LOST' : 'YOUR ITEM';
+  const ownPillTone = ownItem.type === 'lost' ? 'rose' : 'blue';
+  const matchedPillLabel =
+    counterpartItem.type === 'found' ? 'FOUND CANDIDATE' : 'MATCHED ITEM';
 
   function handleSelectReason(reason) {
     setShowReasons(false);
@@ -62,40 +105,50 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
   }
 
   return (
-    <article className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden">
-      <div className="flex items-center justify-between gap-3 flex-wrap px-4 sm:px-5 py-3 bg-neutral-50 border-b border-neutral-200">
-        <div className="flex items-center gap-2 flex-wrap">
-          <span className="inline-flex items-center rounded-full border border-accent bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[0.75rem] font-semibold tracking-[0.02em]">
+    <article className="bg-white border border-neutral-200 rounded-2xl p-5 space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
+          <span
+            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap ${tierClass}`}
+          >
             {scorePct}% MATCH
           </span>
           {tier && (
             <span
-              className={`inline-flex items-center rounded-full border px-2.5 py-0.5 font-mono-tabular text-[0.6875rem] font-semibold uppercase tracking-[0.06em] ${
-                TIER_STYLES[tier] || 'bg-neutral-100 text-neutral-700 border-neutral-300'
-              }`}
+              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap ${tierClass}`}
             >
-              {tier}
+              {tier.toUpperCase()}
             </span>
           )}
-          <StatusBadge value={match.status} />
+          {match.status && match.status !== 'suggested' && (
+            <StatusBadge value={match.status} />
+          )}
+          {reasons.map((reason, idx) => (
+            <span
+              key={`${reason.code}-${idx}`}
+              className="inline-flex items-center rounded-md bg-neutral-100 text-neutral-600 px-2 py-0.5 text-[11px] font-mono-tabular whitespace-nowrap"
+            >
+              {reason.label}
+            </span>
+          ))}
         </div>
-        <div className="flex items-center gap-2">
+
+        <div className="flex items-center gap-2 shrink-0">
           <Link
             to={`/items/${counterpartItem.id}`}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-neutral-900 text-white px-3.5 py-1.5 text-[0.8125rem] font-medium hover:bg-neutral-800 transition-colors"
+            className="inline-flex items-center justify-center bg-neutral-900 text-white hover:bg-neutral-800 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap"
           >
             View item
-            <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
           </Link>
           <button
             type="button"
             disabled={dismissing}
             aria-expanded={showReasons}
             onClick={() => setShowReasons((prev) => !prev)}
-            className={`rounded-xl border px-3 py-1.5 text-[0.8125rem] font-medium disabled:opacity-50 transition-colors ${
+            className={`rounded-xl border px-3.5 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors whitespace-nowrap ${
               showReasons
                 ? 'border-neutral-300 bg-neutral-100 text-neutral-900'
-                : 'border-neutral-300 bg-white text-neutral-700 hover:bg-neutral-100'
+                : 'border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100'
             }`}
           >
             {dismissing ? 'Dismissing...' : 'Dismiss'}
@@ -104,8 +157,8 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
       </div>
 
       {showReasons && (
-        <div className="border-b border-neutral-200 bg-neutral-50 px-4 sm:px-5 py-3 flex flex-wrap items-center gap-2">
-          <span className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-600 mr-1">
+        <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 flex flex-wrap items-center gap-2">
+          <span className="font-mono-tabular text-[11px] uppercase tracking-wide text-neutral-500 mr-1">
             Why dismiss?
           </span>
           {DISMISS_REASONS.map((option) => (
@@ -114,7 +167,7 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
               type="button"
               disabled={dismissing}
               onClick={() => handleSelectReason(option.value)}
-              className="rounded-full border border-neutral-300 bg-white px-3 py-1 text-[0.75rem] font-medium text-neutral-800 hover:border-accent hover:text-accent disabled:opacity-50 transition-colors"
+              className="rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 hover:border-accent hover:text-accent disabled:opacity-50 transition-colors"
             >
               {option.label}
             </button>
@@ -123,40 +176,25 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
             type="button"
             disabled={dismissing}
             onClick={() => handleSelectReason(undefined)}
-            className="ml-auto text-[0.75rem] font-medium text-neutral-600 hover:text-neutral-900 underline underline-offset-2 transition-colors"
+            className="ml-auto text-xs font-medium text-neutral-500 hover:text-neutral-900 underline underline-offset-2 transition-colors"
           >
             Skip
           </button>
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-neutral-200">
-        <div className="p-4 sm:p-5">
-          <ItemMiniPreview item={ownItem} label={`Your ${ownItem.type} item`} />
-        </div>
-        <div className="p-4 sm:p-5">
-          <ItemMiniPreview
-            item={counterpartItem}
-            label={`Matched ${counterpartItem.type} item`}
-          />
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <ItemMiniPreview
+          item={ownItem}
+          label={ownPillLabel}
+          pillTone={ownPillTone}
+        />
+        <ItemMiniPreview
+          item={counterpartItem}
+          label={matchedPillLabel}
+          pillTone="emerald"
+        />
       </div>
-
-      {reasons.length > 0 && (
-        <div className="px-4 sm:px-5 py-3 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center gap-1.5">
-          <span className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500 mr-1">
-            Signals
-          </span>
-          {reasons.map((reason, idx) => (
-            <span
-              key={`${reason.code}-${idx}`}
-              className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 text-[0.7rem] text-neutral-700 font-mono-tabular"
-            >
-              {reason.label}
-            </span>
-          ))}
-        </div>
-      )}
     </article>
   );
 }

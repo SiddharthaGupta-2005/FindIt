@@ -5,12 +5,15 @@
 :root {
   --bg-canvas: #f6f7f8;
   --bg-surface: #ffffff;
+  --bg-subtle: #f1f3f5;
+  --border-subtle: #e2e5e9;
   --ink-primary: #111315;
   --ink-muted: #525860;
-  --border-subtle: #e2e5e9;
   --accent: #1b4fd8;
   --accent-hover: #163fa9;
   --accent-subtle: #eef3ff;
+  --pill-active-bg: #111315;
+  --pill-active-text: #ffffff;
   --text-heading: 1.25rem;
   --text-body: 0.9375rem;
   --text-sm: 0.8125rem;
@@ -20,12 +23,15 @@ html.dark {
   color-scheme: dark;
   --bg-canvas: #0b0d11;
   --bg-surface: #14171d;
+  --bg-subtle: #1c2029;
+  --border-subtle: #262b35;
   --ink-primary: #f1f3f5;
   --ink-muted: #9aa2af;
-  --border-subtle: #262b35;
   --accent: #4d7cfe;
-  --accent-hover: #3b6bf0;
-  --accent-subtle: rgba(77, 124, 254, 0.16);
+  --accent-hover: #3b68e8;
+  --accent-subtle: rgba(77, 124, 254, 0.14);
+  --pill-active-bg: #f3f4f6;
+  --pill-active-text: #111827;
 }
 
 html.dark .bg-neutral-50 {
@@ -117,9 +123,21 @@ html.dark .hover\:border-neutral-400:hover {
   border-color: #4b5565;
 }
 
+html.dark .bg-accent {
+  background-color: var(--accent);
+}
+
+html.dark .hover\:bg-accent-hover:hover {
+  background-color: var(--accent-hover);
+}
+
 html.dark .bg-accent-subtle,
 html.dark .bg-accent-subtle\/40 {
-  background-color: rgba(77, 124, 254, 0.16);
+  background-color: var(--accent-subtle);
+}
+
+html.dark .dark\:text-neutral-300 {
+  color: #d4d4d4;
 }
 
 html.dark .text-accent {
@@ -130,6 +148,10 @@ html.dark .bg-rose-50 {
   background-color: rgba(244, 63, 94, 0.14);
 }
 
+html.dark .hover\:bg-rose-50:hover {
+  background-color: rgba(244, 63, 94, 0.14);
+}
+
 html.dark .bg-rose-100 {
   background-color: rgba(244, 63, 94, 0.22);
 }
@@ -137,6 +159,14 @@ html.dark .bg-rose-100 {
 html.dark .border-rose-200,
 html.dark .border-rose-300 {
   border-color: rgba(244, 63, 94, 0.35);
+}
+
+html.dark .hover\:border-rose-300:hover {
+  border-color: rgba(244, 63, 94, 0.45);
+}
+
+html.dark .hover\:text-rose-600:hover {
+  color: #fb7185;
 }
 
 html.dark .text-rose-700,
@@ -222,10 +252,37 @@ html.dark textarea::placeholder {
     overflow-x: hidden;
   }
 
+  table,
+  th,
+  td {
+    color: var(--ink-primary);
+  }
+
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
+}
+
+.fi-pill-active {
+  background-color: var(--pill-active-bg);
+  color: var(--pill-active-text);
+}
+
+.fi-blueprint-bg {
+  background-color: #f8fafc;
+  background-image:
+    linear-gradient(to right, #e8edf3 1px, transparent 1px),
+    linear-gradient(to bottom, #e8edf3 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+html.dark .fi-blueprint-bg {
+  background-color: #1c2029;
+  background-image:
+    linear-gradient(to right, #262b35 1px, transparent 1px),
+    linear-gradient(to bottom, #262b35 1px, transparent 1px);
+  background-size: 16px 16px;
 }
 
 .font-mono-tabular {

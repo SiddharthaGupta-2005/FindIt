@@ -11,6 +11,7 @@ import {
   Shirt,
   Wallet,
 } from 'lucide-react';
+import { getZoneLabel } from '../lib/campusZones.js';
 import { CATEGORY_LABELS, formatShortDate } from '../lib/constants.js';
 import { StatusBadge } from './StatusBadge.jsx';
 
@@ -26,17 +27,37 @@ const CATEGORY_ICONS = {
   other: Package,
 };
 
+function formatCardDate(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffMs = Date.now() - date.getTime();
+  if (diffMs >= 0 && diffMs < 60 * 1000) return 'just now';
+  if (diffMs >= 0 && diffMs < 60 * 60 * 1000) return `${Math.floor(diffMs / 60000)}m ago`;
+  if (diffMs >= 0 && diffMs < 24 * 60 * 60 * 1000) return `${Math.floor(diffMs / 3600000)}h ago`;
+  if (diffMs >= 0 && diffMs < 7 * 24 * 60 * 60 * 1000) return `${Math.floor(diffMs / 86400000)}d ago`;
+  return formatShortDate(isoString);
+}
+
 export function ItemCard({ item }) {
   const Icon = CATEGORY_ICONS[item.category] || Package;
   const categoryLabel = CATEGORY_LABELS[item.category] || item.category;
-  const dateLabel = formatShortDate(item.createdAt);
+  const dateLabel = formatCardDate(item.createdAt);
+  const rawZoneName = item.zoneId ? getZoneLabel(item.zoneId).split(' / ')[0] : '';
+  const locationText =
+    rawZoneName &&
+    item.location &&
+    !item.location.toLowerCase().includes(rawZoneName.toLowerCase())
+      ? `${rawZoneName} · ${item.location}`
+      : item.location || rawZoneName || 'Campus';
+  const reporterFirstName = (item.user?.name || 'Campus member').trim().split(/\s+/)[0];
 
   return (
     <Link
       to={`/items/${item.id}`}
-      className="group flex flex-col bg-white border border-neutral-200 rounded-2xl shadow-sm hover:shadow-md hover:border-neutral-400 hover:-translate-y-0.5 transition-[transform,box-shadow,border-color] duration-200 overflow-hidden"
+      className="group bg-white border border-neutral-200 rounded-2xl overflow-hidden hover:border-[var(--accent)] transition-colors flex flex-col"
     >
-      <div className="aspect-[4/3] w-full bg-neutral-100 border-b border-neutral-200 overflow-hidden relative">
+      <div className="h-44 w-full border-b border-neutral-200 overflow-hidden relative fi-blueprint-bg bg-neutral-100">
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
@@ -45,40 +66,41 @@ export function ItemCard({ item }) {
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 text-neutral-500">
-            <div className="w-14 h-14 rounded-2xl border border-neutral-200 bg-white flex items-center justify-center shadow-sm">
-              <Icon className="w-7 h-7 stroke-[1.5] text-neutral-600" aria-hidden="true" />
-            </div>
-            <span className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-neutral-500">
+            <Icon className="w-14 h-14 stroke-[1.35] text-neutral-500" aria-hidden="true" />
+            <span className="font-mono-tabular text-[10px] font-semibold uppercase tracking-wider text-neutral-500">
               {categoryLabel}
             </span>
           </div>
         )}
       </div>
 
-      <div className="p-4 flex flex-col flex-1 gap-3">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <div className="flex items-center gap-1.5">
-            <StatusBadge value={item.type} />
-            {item.status && item.status !== 'open' && <StatusBadge value={item.status} />}
-          </div>
-          <span className="font-mono-tabular text-[0.75rem] text-neutral-600">
-            {categoryLabel}
-          </span>
+      <div className="p-4 flex flex-col flex-1">
+        <div className="flex items-center gap-1.5 flex-wrap">
+          <StatusBadge value={item.type} />
+          <StatusBadge value={item.status || 'open'} />
+          {dateLabel && (
+            <span className="ml-auto font-mono-tabular text-[11px] text-neutral-500 whitespace-nowrap">
+              {dateLabel}
+            </span>
+          )}
         </div>
 
-        <h2 className="text-[1.0625rem] font-bold tracking-[-0.015em] leading-snug text-neutral-900 group-hover:text-accent transition-colors line-clamp-2">
+        <h2 className="mt-2.5 font-semibold text-base leading-snug text-neutral-900 group-hover:text-accent transition-colors line-clamp-2">
           {item.title}
         </h2>
 
-        <div className="mt-auto pt-3 border-t border-neutral-200 space-y-1.5 text-[0.8125rem] text-neutral-600">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <MapPin className="w-3.5 h-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
-            <span className="truncate font-mono-tabular">{item.location}</span>
-          </div>
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-neutral-700">{item.user?.name || 'Campus member'}</span>
-            <span className="font-mono-tabular text-neutral-500 shrink-0">{dateLabel}</span>
+        {item.description && (
+          <p className="text-xs text-neutral-600 mt-1 line-clamp-2">{item.description}</p>
+        )}
+
+        <div className="mt-auto pt-3">
+          <div className="pt-3 border-t border-neutral-200 flex items-center justify-between gap-2 text-xs text-neutral-500">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <MapPin className="w-3.5 h-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
+              <span className="truncate">{locationText}</span>
+            </div>
+            <span className="shrink-0 font-medium text-neutral-500">{reporterFirstName}</span>
           </div>
         </div>
       </div>
