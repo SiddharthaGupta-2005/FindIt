@@ -140,19 +140,19 @@ export function FeedPage() {
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-neutral-200">
         <div>
-          <h1 className="text-[2rem] sm:text-[2.25rem] font-bold tracking-[-0.03em] leading-tight text-neutral-900">
+          <h1 className="text-[2rem] sm:text-[2.25rem] font-bold tracking-[-0.03em] leading-[1.1] text-neutral-900">
             Campus lost and found
           </h1>
-          <p className="mt-1.5 text-[0.9375rem] text-neutral-600 max-w-[62ch]">
+          <p className="mt-2 text-[0.9375rem] text-neutral-600 max-w-[62ch]">
             Browse reported items across campus. Post a photo or description to let AI matching
             surface possible pairs automatically.
           </p>
         </div>
         <Link
           to="/post"
-          className="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-xl shadow-sm px-4 py-2.5 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors self-start sm:self-auto whitespace-nowrap"
+          className="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-xl shadow-sm px-4 py-2.5 text-[0.8125rem] font-semibold hover:bg-accent-hover transition-colors self-start sm:self-auto whitespace-nowrap shrink-0"
         >
-          <Plus className="w-4 h-4" aria-hidden="true" />
+          <Plus className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
           Post an item
         </Link>
       </div>
@@ -160,25 +160,31 @@ export function FeedPage() {
       {stats && (
         <section
           aria-label="Campus impact stats"
-          className="mt-5 grid grid-cols-3 gap-3 sm:gap-4"
+          className="mt-5 grid grid-cols-3 bg-white border border-neutral-200 rounded-2xl shadow-sm divide-x divide-neutral-200 overflow-hidden"
         >
-          <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3">
-            <p className="font-mono-tabular text-[1.25rem] font-bold text-neutral-900">
+          <div className="px-4 py-3.5 sm:px-5 sm:py-4">
+            <p className="font-mono-tabular text-[1.25rem] sm:text-[1.5rem] font-semibold leading-none tracking-[-0.02em] text-neutral-900">
               {stats.returnedCount}
             </p>
-            <p className="text-[0.75rem] text-neutral-600">Returned</p>
+            <p className="mt-1.5 font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+              Returned
+            </p>
           </div>
-          <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3">
-            <p className="font-mono-tabular text-[1.25rem] font-bold text-neutral-900">
+          <div className="px-4 py-3.5 sm:px-5 sm:py-4">
+            <p className="font-mono-tabular text-[1.25rem] sm:text-[1.5rem] font-semibold leading-none tracking-[-0.02em] text-neutral-900">
               {stats.openCount}
             </p>
-            <p className="text-[0.75rem] text-neutral-600">Open reports</p>
+            <p className="mt-1.5 font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+              Open reports
+            </p>
           </div>
-          <div className="bg-white border border-neutral-200 rounded-2xl px-4 py-3">
-            <p className="font-mono-tabular text-[1.25rem] font-bold text-accent">
+          <div className="px-4 py-3.5 sm:px-5 sm:py-4">
+            <p className="font-mono-tabular text-[1.25rem] sm:text-[1.5rem] font-semibold leading-none tracking-[-0.02em] text-accent">
               {stats.activeMatchesCount}
             </p>
-            <p className="text-[0.75rem] text-neutral-600">AI matches</p>
+            <p className="mt-1.5 font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+              AI matches
+            </p>
           </div>
         </section>
       )}
@@ -219,36 +225,57 @@ export function FeedPage() {
         )}
 
         {loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div
+            aria-label="Loading campus items"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
+          >
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={idx}
-                className="bg-white border border-neutral-200 rounded-2xl overflow-hidden animate-pulse"
+                className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden animate-pulse"
               >
-                <div className="aspect-[4/3] bg-neutral-200" />
+                <div className="aspect-[4/3] bg-neutral-200 border-b border-neutral-200" />
                 <div className="p-4 space-y-3">
-                  <div className="h-4 w-20 rounded-full bg-neutral-200" />
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="h-5 w-16 rounded-full bg-neutral-200" />
+                    <div className="h-3.5 w-14 rounded bg-neutral-100" />
+                  </div>
                   <div className="h-5 w-3/4 rounded-lg bg-neutral-200" />
-                  <div className="h-4 w-1/2 rounded-lg bg-neutral-100" />
+                  <div className="pt-3 border-t border-neutral-200 space-y-2">
+                    <div className="h-3.5 w-2/3 rounded bg-neutral-100" />
+                    <div className="flex items-center justify-between">
+                      <div className="h-3.5 w-24 rounded bg-neutral-100" />
+                      <div className="h-3.5 w-16 rounded bg-neutral-100" />
+                    </div>
+                  </div>
                 </div>
               </div>
             ))}
           </div>
         ) : items.length === 0 ? (
           <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm px-6 py-16 text-center">
-            <h2 className="text-[1.25rem] font-semibold text-neutral-900">
+            <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-neutral-900">
               No matching items found
             </h2>
             <p className="mt-2 text-[0.9375rem] text-neutral-600 max-w-md mx-auto">
               Try clearing your filters or post a new lost or found report so others on campus can
               help.
             </p>
-            <div className="mt-6">
+            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+              {(q || category || zoneId || status !== 'open') && (
+                <button
+                  type="button"
+                  onClick={() => updateFilters({ q: '', category: '', zoneId: '', status: 'open', page: 1 })}
+                  className="inline-flex items-center justify-center rounded-xl border border-neutral-300 bg-white px-4 py-2 text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-50 transition-colors"
+                >
+                  Clear filters
+                </button>
+              )}
               <Link
                 to="/post"
-                className="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-xl px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover transition-colors"
+                className="inline-flex items-center justify-center gap-2 bg-accent text-white rounded-xl px-4 py-2 text-[0.8125rem] font-semibold hover:bg-accent-hover transition-colors"
               >
-                <Plus className="w-4 h-4" aria-hidden="true" />
+                <Plus className="w-4 h-4 stroke-[2.25]" aria-hidden="true" />
                 Post an item
               </Link>
             </div>

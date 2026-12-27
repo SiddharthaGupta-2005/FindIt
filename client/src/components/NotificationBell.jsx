@@ -28,8 +28,17 @@ export function NotificationBell({
         setOpen(false);
       }
     }
+    function handleKeyDown(event) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    }
     document.addEventListener('mousedown', handleOutside);
-    return () => document.removeEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
   }, []);
 
   if (!user) return null;
@@ -77,7 +86,7 @@ export function NotificationBell({
               <button
                 type="button"
                 onClick={markAllRead}
-                className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-accent hover:underline"
+                className="inline-flex items-center gap-1 text-[0.75rem] font-medium text-accent hover:underline rounded-md px-1 py-0.5 transition-colors"
               >
                 <CheckCheck className="w-3.5 h-3.5" aria-hidden="true" />
                 Mark all read
@@ -97,18 +106,28 @@ export function NotificationBell({
                     type="button"
                     onClick={() => handleSelect(n)}
                     className={`w-full text-left px-4 py-3 hover:bg-neutral-50 transition-colors ${
-                      n.readAt ? 'opacity-75' : 'bg-accent-subtle/40'
+                      n.readAt ? 'opacity-75' : 'bg-accent-subtle'
                     }`}
                   >
-                    <p className="text-[0.8125rem] font-semibold text-neutral-900">
-                      {n.title}
-                    </p>
-                    <p className="text-[0.75rem] text-neutral-600 mt-0.5 line-clamp-2">
-                      {n.body}
-                    </p>
-                    <p className="font-mono-tabular text-[0.7rem] text-neutral-500 mt-1">
-                      {formatShortDate(n.createdAt)}
-                    </p>
+                    <div className="flex items-start gap-2">
+                      {!n.readAt && (
+                        <span
+                          className="w-1.5 h-1.5 rounded-full bg-accent shrink-0 mt-1.5"
+                          aria-hidden="true"
+                        />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[0.8125rem] font-semibold text-neutral-900">
+                          {n.title}
+                        </p>
+                        <p className="text-[0.75rem] text-neutral-600 mt-0.5 line-clamp-2">
+                          {n.body}
+                        </p>
+                        <p className="font-mono-tabular text-[0.7rem] text-neutral-500 mt-1">
+                          {formatShortDate(n.createdAt)}
+                        </p>
+                      </div>
+                    </div>
                   </button>
                 </li>
               ))}

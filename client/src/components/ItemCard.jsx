@@ -45,9 +45,11 @@ export function ItemCard({ item }) {
             loading="lazy"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center gap-2 text-neutral-500">
-            <Icon className="w-9 h-9 stroke-[1.5]" aria-hidden="true" />
-            <span className="font-mono-tabular text-[0.75rem] text-neutral-600">
+          <div className="w-full h-full flex flex-col items-center justify-center gap-2.5 text-neutral-500">
+            <div className="w-14 h-14 rounded-2xl border border-neutral-200 bg-white flex items-center justify-center shadow-sm">
+              <Icon className="w-7 h-7 stroke-[1.5] text-neutral-600" aria-hidden="true" />
+            </div>
+            <span className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
               {categoryLabel}
             </span>
           </div>
@@ -65,7 +67,7 @@ export function ItemCard({ item }) {
           </span>
         </div>
 
-        <h2 className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-neutral-900 group-hover:text-accent transition-colors line-clamp-2">
+        <h2 className="text-[1.0625rem] font-bold tracking-[-0.015em] leading-snug text-neutral-900 group-hover:text-accent transition-colors line-clamp-2">
           {item.title}
         </h2>
 

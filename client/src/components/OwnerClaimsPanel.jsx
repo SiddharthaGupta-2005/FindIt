@@ -101,10 +101,10 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
 
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 sm:p-6">
         <div className="flex items-center justify-between gap-2 pb-4 border-b border-neutral-200">
-          <h2 className="text-[1.125rem] font-semibold text-neutral-900">
+          <h2 className="text-[1.125rem] font-semibold tracking-[-0.015em] text-neutral-900">
             Incoming claims
           </h2>
-          <span className="font-mono-tabular text-[0.8125rem] text-neutral-600">
+          <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 font-mono-tabular text-[0.75rem] font-semibold text-neutral-700">
             {claims.length}
           </span>
         </div>
@@ -129,12 +129,12 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
             question.
           </p>
         ) : (
-          <ul className="divide-y divide-neutral-200 mt-2">
+          <ul className="divide-y divide-neutral-200 mt-1">
             {claims.map((claim) => (
-              <li key={claim.id} className="py-4 space-y-3">
+              <li key={claim.id} className="py-5 space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[0.9375rem] font-medium text-neutral-900">
+                    <p className="text-[0.9375rem] font-semibold text-neutral-900">
                       {claim.claimant?.name || 'Campus member'}
                     </p>
                     <p className="font-mono-tabular text-[0.75rem] text-neutral-500 mt-0.5">
@@ -144,15 +144,18 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                   <StatusBadge value={claim.status} />
                 </div>
 
-                <div className="bg-neutral-50 border-l-2 border-neutral-300 pl-3.5 py-2 pr-3">
+                <div className="rounded-r-xl bg-neutral-50 border border-neutral-200 border-l-2 border-l-neutral-400 px-3.5 py-2.5 space-y-1">
+                  <p className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+                    Verification answer
+                  </p>
                   <p className="text-[0.875rem] text-neutral-800 whitespace-pre-wrap">
                     {claim.answer}
                   </p>
                 </div>
 
                 {claim.clarificationQuestion && (
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 space-y-1.5 text-[0.8125rem]">
-                    <p className="font-medium text-amber-900">
+                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-3.5 space-y-1.5 text-[0.8125rem]">
+                    <p className="font-semibold text-amber-900">
                       Follow-up question: {claim.clarificationQuestion}
                     </p>
                     {claim.clarificationAnswer ? (
@@ -160,7 +163,9 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                         Reply: {claim.clarificationAnswer}
                       </p>
                     ) : (
-                      <p className="text-amber-800">Waiting for claimant reply…</p>
+                      <p className="font-mono-tabular text-[0.75rem] text-amber-800">
+                        Waiting for claimant reply…
+                      </p>
                     )}
                   </div>
                 )}

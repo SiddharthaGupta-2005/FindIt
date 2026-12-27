@@ -10,9 +10,9 @@ export default {
       },
       colors: {
         accent: {
-          DEFAULT: '#1B4FD8',
-          hover: '#163FA9',
-          subtle: '#EEF3FF',
+          DEFAULT: '#1b4fd8',
+          hover: '#163fa9',
+          subtle: '#eef3ff',
         },
       },
     },

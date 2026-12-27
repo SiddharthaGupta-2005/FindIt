@@ -194,16 +194,16 @@ export function PosterModal({ item, onClose }) {
         </div>
 
         <div className="p-5 overflow-auto flex-1">
-          <div className="printable-poster border-2 border-neutral-900 rounded-xl overflow-hidden bg-white text-neutral-900">
+          <div className="printable-poster border-2 border-neutral-900 dark:border-neutral-500 rounded-xl overflow-hidden bg-white text-neutral-900">
             <div
-              className={`px-6 py-4 text-white flex items-center justify-between ${
+              className={`px-6 py-4 text-white flex items-center justify-between gap-3 ${
                 item.type === 'lost' ? 'bg-rose-700' : 'bg-emerald-700'
               }`}
             >
-              <span className="text-[1.5rem] font-bold tracking-[-0.02em] uppercase">
+              <span className="text-[1.5rem] font-bold tracking-[-0.03em] uppercase leading-none">
                 {item.type === 'lost' ? 'Lost Item' : 'Found Item'}
               </span>
-              <span className="font-mono-tabular text-[0.75rem] font-semibold uppercase tracking-[0.06em]">
+              <span className="font-mono-tabular text-[0.6875rem] font-semibold uppercase tracking-[0.08em] opacity-90 shrink-0">
                 FindIt Campus
               </span>
             </div>
@@ -220,22 +220,41 @@ export function PosterModal({ item, onClose }) {
 
             <div className="p-6 space-y-4">
               <div>
-                <h3 className="text-[1.375rem] font-bold tracking-[-0.02em] text-neutral-900">
+                <h3 className="text-[1.375rem] font-bold tracking-[-0.025em] leading-snug text-neutral-900">
                   {item.title}
                 </h3>
-                <p className="mt-1 text-[0.875rem] text-neutral-700 font-mono-tabular">
-                  {item.zoneId ? getZoneLabel(item.zoneId) : item.location} ·{' '}
-                  {formatShortDate(item.createdAt)}
-                </p>
+                <div className="mt-3 pt-3 border-t border-neutral-200 grid grid-cols-2 gap-3 text-[0.75rem]">
+                  <div className="min-w-0">
+                    <p className="font-mono-tabular text-[0.625rem] uppercase tracking-[0.06em] text-neutral-500">
+                      Location
+                    </p>
+                    <p className="mt-0.5 font-mono-tabular font-medium text-neutral-800 truncate">
+                      {item.zoneId ? getZoneLabel(item.zoneId) : item.location}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="font-mono-tabular text-[0.625rem] uppercase tracking-[0.06em] text-neutral-500">
+                      Reported
+                    </p>
+                    <p className="mt-0.5 font-mono-tabular font-medium text-neutral-800">
+                      {formatShortDate(item.createdAt)}
+                    </p>
+                  </div>
+                </div>
               </div>
 
               <div className="pt-4 border-t border-neutral-200 flex items-center gap-4">
                 {qrDataUrl ? (
-                  <img
-                    src={qrDataUrl}
-                    alt="QR code to claim item on FindIt"
-                    className="w-24 h-24 border border-neutral-200 rounded-lg shrink-0"
-                  />
+                  <div
+                    style={{ backgroundColor: '#ffffff' }}
+                    className="p-1.5 border border-neutral-200 rounded-lg shrink-0"
+                  >
+                    <img
+                      src={qrDataUrl}
+                      alt="QR code to claim item on FindIt"
+                      className="w-24 h-24 block rounded"
+                    />
+                  </div>
                 ) : (
                   <div
                     className="w-24 h-24 bg-neutral-100 border border-neutral-200 rounded-lg shrink-0 flex items-center justify-center text-[0.7rem] text-neutral-500 font-mono-tabular"
@@ -245,7 +264,7 @@ export function PosterModal({ item, onClose }) {
                   </div>
                 )}
                 <div className="min-w-0 space-y-1">
-                  <p className="text-[0.9375rem] font-semibold text-neutral-900">
+                  <p className="text-[0.9375rem] font-semibold tracking-[-0.01em] text-neutral-900">
                     Scan to claim on FindIt
                   </p>
                   <p className="text-[0.75rem] text-neutral-600">

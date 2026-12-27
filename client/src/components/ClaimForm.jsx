@@ -41,7 +41,7 @@ export function ClaimForm({ item, onSubmitted }) {
 
   if (submitted) {
     return (
-      <div className="border border-emerald-300 bg-emerald-50 p-5 flex items-start gap-3">
+      <div className="rounded-2xl border border-emerald-300 bg-emerald-50 shadow-sm p-5 flex items-start gap-3">
         <CheckCircle2 className="w-5 h-5 text-emerald-800 mt-0.5 shrink-0" aria-hidden="true" />
         <div>
           <h3 className="text-[0.9375rem] font-semibold text-emerald-900">
@@ -58,10 +58,10 @@ export function ClaimForm({ item, onSubmitted }) {
 
   return (
     <section className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4">
-      <div className="flex items-start gap-2.5">
-        <Lock className="w-4 h-4 text-neutral-600 mt-1 shrink-0" aria-hidden="true" />
+      <div className="flex items-start gap-2.5 pb-4 border-b border-neutral-200">
+        <Lock className="w-4 h-4 text-accent mt-1 shrink-0" aria-hidden="true" />
         <div>
-          <h2 className="text-[1.125rem] font-semibold text-neutral-900">
+          <h2 className="text-[1.125rem] font-semibold tracking-[-0.015em] text-neutral-900">
             Claim this item
           </h2>
           <p className="text-[0.8125rem] text-neutral-600 mt-0.5">
@@ -71,8 +71,8 @@ export function ClaimForm({ item, onSubmitted }) {
         </div>
       </div>
 
-      <div className="bg-neutral-50 border border-neutral-200 p-4">
-        <p className="text-[0.75rem] font-mono-tabular text-neutral-600 mb-1">
+      <div className="rounded-xl bg-neutral-50 border border-neutral-200 p-4">
+        <p className="font-mono-tabular text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-neutral-500 mb-1">
           Verification question
         </p>
         <p className="text-[0.9375rem] font-medium text-neutral-900">
@@ -82,12 +82,17 @@ export function ClaimForm({ item, onSubmitted }) {
 
       <form onSubmit={handleSubmit} className="space-y-3" noValidate>
         <div>
-          <label
-            htmlFor="claim-answer"
-            className="block text-[0.8125rem] font-medium text-neutral-800 mb-1.5"
-          >
-            Your answer
-          </label>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label
+              htmlFor="claim-answer"
+              className="block text-[0.8125rem] font-medium text-neutral-800"
+            >
+              Your answer
+            </label>
+            <span className="font-mono-tabular text-[0.6875rem] text-neutral-500">
+              {answer.trim().length}/500
+            </span>
+          </div>
           <textarea
             id="claim-answer"
             rows={3}
@@ -95,14 +100,14 @@ export function ClaimForm({ item, onSubmitted }) {
             disabled={submitting}
             onChange={(e) => setAnswer(e.target.value)}
             placeholder="Provide a specific detail only the owner would know..."
-            className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent resize-y"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 resize-y transition-colors"
           />
         </div>
 
         {error && (
           <div
             role="alert"
-            className="flex items-start gap-2 border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[0.8125rem] text-rose-800"
+            className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-[0.8125rem] text-rose-800"
           >
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
             <span>{error}</span>

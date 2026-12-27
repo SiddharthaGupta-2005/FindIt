@@ -305,10 +305,30 @@ export function ItemDetailPage() {
 
   if (loading) {
     return (
-      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-10">
-        <p className="font-mono-tabular text-[0.8125rem] text-neutral-600">
-          Loading item details...
-        </p>
+      <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+        <p className="sr-only">Loading item details...</p>
+        <div className="h-6 w-28 rounded-lg bg-neutral-200 animate-pulse" aria-hidden="true" />
+        <div
+          aria-hidden="true"
+          className="bg-white border border-neutral-200 rounded-2xl shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12"
+        >
+          <div className="lg:col-span-6 bg-neutral-100 aspect-[4/3] lg:min-h-[360px] animate-pulse" />
+          <div className="lg:col-span-6 p-5 sm:p-8 space-y-4">
+            <div className="flex gap-2">
+              <div className="h-5 w-16 rounded-full bg-neutral-200 animate-pulse" />
+              <div className="h-5 w-16 rounded-full bg-neutral-200 animate-pulse" />
+            </div>
+            <div className="h-8 w-3/4 rounded-lg bg-neutral-200 animate-pulse" />
+            <div className="space-y-2 pt-2">
+              <div className="h-4 w-full rounded bg-neutral-100 animate-pulse" />
+              <div className="h-4 w-5/6 rounded bg-neutral-100 animate-pulse" />
+            </div>
+            <div className="pt-4 border-t border-neutral-200 grid grid-cols-2 gap-4">
+              <div className="h-10 rounded-lg bg-neutral-100 animate-pulse" />
+              <div className="h-10 rounded-lg bg-neutral-100 animate-pulse" />
+            </div>
+          </div>
+        </div>
       </main>
     );
   }
@@ -382,8 +402,11 @@ export function ItemDetailPage() {
           role="status"
           className="inline-flex items-center gap-2 rounded-full border border-blue-200 bg-blue-50 px-4 py-1.5 text-[0.8125rem] font-medium text-blue-900"
         >
-          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-          Analyzing photo &amp; finding matches…
+          <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" aria-hidden="true" />
+          <span>Analyzing photo &amp; finding matches…</span>
+          <span className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.05em] text-blue-800 border-l border-blue-200 pl-2">
+            {item.embeddingStatus}
+          </span>
         </div>
       )}
 
@@ -409,12 +432,12 @@ export function ItemDetailPage() {
           <div className="flex items-center gap-2 flex-wrap">
             <StatusBadge value={item.type} />
             <StatusBadge value={item.status} />
-            <span className="font-mono-tabular text-[0.75rem] text-neutral-600">
+            <span className="rounded-full border border-neutral-200 bg-neutral-50 px-2.5 py-0.5 font-mono-tabular text-[0.7rem] font-medium text-neutral-600">
               {CATEGORY_LABELS[item.category] || item.category}
             </span>
           </div>
 
-          <h1 className="text-[1.75rem] font-bold tracking-[-0.025em] leading-tight text-neutral-900">
+          <h1 className="text-[1.75rem] font-bold tracking-[-0.03em] leading-tight text-neutral-900">
             {item.title}
           </h1>
 
@@ -424,7 +447,9 @@ export function ItemDetailPage() {
 
           <dl className="pt-4 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-4 text-[0.8125rem]">
             <div>
-              <dt className="text-neutral-500">Location</dt>
+              <dt className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+                Location
+              </dt>
               <dd className="mt-1 font-mono-tabular text-neutral-900 flex items-center gap-1.5">
                 <MapPin className="w-3.5 h-3.5 shrink-0 text-neutral-500" aria-hidden="true" />
                 <span>
@@ -434,15 +459,27 @@ export function ItemDetailPage() {
               </dd>
             </div>
             <div>
-              <dt className="text-neutral-500">Posted</dt>
+              <dt className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+                Posted
+              </dt>
               <dd className="mt-1 font-mono-tabular text-neutral-900">
                 {formatShortDate(item.createdAt)}
               </dd>
             </div>
-            <div className="sm:col-span-2">
-              <dt className="text-neutral-500">Reported by</dt>
+            <div>
+              <dt className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+                Reported by
+              </dt>
               <dd className="mt-1 text-neutral-900 font-medium">
                 {item.user?.name || 'Campus member'}
+              </dd>
+            </div>
+            <div>
+              <dt className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.06em] text-neutral-500">
+                Reference ID
+              </dt>
+              <dd className="mt-1 font-mono-tabular text-neutral-700 uppercase">
+                {String(item.id || '').slice(0, 8)}
               </dd>
             </div>
           </dl>
@@ -538,10 +575,10 @@ export function ItemDetailPage() {
 
           <section className="space-y-3">
             <div className="flex items-center justify-between">
-              <h2 className="text-[1.25rem] font-semibold text-neutral-900">
+              <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-neutral-900">
                 AI matches for this item
               </h2>
-              <span className="font-mono-tabular text-[0.8125rem] text-neutral-600">
+              <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 font-mono-tabular text-[0.75rem] font-semibold text-neutral-700">
                 {matches.length}
               </span>
             </div>
@@ -729,25 +766,36 @@ export function ItemDetailPage() {
       {timeline.length > 0 && (
         <section
           aria-label="Chain of custody timeline"
-          className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-4"
+          className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-5 sm:p-6 space-y-5"
         >
-          <h2 className="text-[1.125rem] font-semibold text-neutral-900">
-            Chain-of-custody timeline
-          </h2>
+          <div className="flex items-center justify-between gap-2 pb-4 border-b border-neutral-200">
+            <h2 className="text-[1.125rem] font-semibold tracking-[-0.015em] text-neutral-900">
+              Chain-of-custody timeline
+            </h2>
+            <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 font-mono-tabular text-[0.75rem] font-semibold text-neutral-700">
+              {timeline.length} {timeline.length === 1 ? 'event' : 'events'}
+            </span>
+          </div>
           <ol className="relative border-l border-neutral-200 ml-2 space-y-4">
             {timeline.map((evt) => (
               <li key={evt.id} className="pl-5 relative">
                 <span
-                  className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-white"
+                  className="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-accent border-2 border-white dark:border-[#14171d]"
                   aria-hidden="true"
                 />
-                <p className="text-[0.875rem] font-medium text-neutral-900">
-                  {EVENT_LABELS[evt.eventType] || evt.eventType}
-                </p>
-                <p className="font-mono-tabular text-[0.75rem] text-neutral-500 mt-0.5">
-                  {formatShortDate(evt.createdAt)}
-                  {evt.actor?.name ? ` · ${evt.actor.name}` : ''}
-                </p>
+                <div className="flex flex-col sm:flex-row sm:items-baseline sm:justify-between gap-0.5 sm:gap-4">
+                  <p className="text-[0.875rem] font-medium text-neutral-900">
+                    {EVENT_LABELS[evt.eventType] || evt.eventType}
+                  </p>
+                  <p className="font-mono-tabular text-[0.75rem] text-neutral-500 shrink-0">
+                    {formatShortDate(evt.createdAt)}
+                  </p>
+                </div>
+                {evt.actor?.name && (
+                  <p className="font-mono-tabular text-[0.7rem] text-neutral-500 mt-0.5">
+                    by {evt.actor.name}
+                  </p>
+                )}
               </li>
             ))}
           </ol>
@@ -765,95 +813,131 @@ export function ItemDetailPage() {
         >
           <form
             onSubmit={handleSaveEdit}
-            className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-lg w-full p-5 sm:p-6 space-y-4"
+            className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden"
           >
-            <div className="flex items-center justify-between">
-              <h2 id="edit-item-title" className="text-[1.0625rem] font-semibold text-neutral-900">
+            <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
+              <h2 id="edit-item-title" className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-neutral-900">
                 Edit post
               </h2>
               <button
                 type="button"
                 onClick={() => setShowEdit(false)}
                 aria-label="Close edit dialog"
-                className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-100"
+                className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <div className="space-y-3">
-              <input
-                type="text"
-                required
-                value={editForm.title}
-                onChange={(e) => setEditForm((p) => ({ ...p, title: e.target.value }))}
-                placeholder="Title"
-                className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900"
-              />
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <select
-                  value={editForm.category}
-                  onChange={(e) => setEditForm((p) => ({ ...p, category: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900"
-                >
-                  {CATEGORIES.map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-                <select
-                  value={editForm.zoneId}
-                  onChange={(e) => setEditForm((p) => ({ ...p, zoneId: e.target.value }))}
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900"
-                >
-                  <option value="">Auto-detect zone</option>
-                  {CAMPUS_ZONES.map((z) => (
-                    <option key={z.id} value={z.id}>
-                      {z.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <input
-                type="text"
-                required
-                value={editForm.location}
-                onChange={(e) => setEditForm((p) => ({ ...p, location: e.target.value }))}
-                placeholder="Location"
-                className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900"
-              />
-              <textarea
-                rows={3}
-                required
-                value={editForm.description}
-                onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))}
-                placeholder="Description"
-                className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900"
-              />
-              {item.type === 'found' && (
+            <div className="p-5 sm:p-6 space-y-3">
+              <div>
+                <label htmlFor="edit-title" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                  Title
+                </label>
                 <input
+                  id="edit-title"
                   type="text"
-                  value={editForm.verificationQuestion}
-                  onChange={(e) =>
-                    setEditForm((p) => ({ ...p, verificationQuestion: e.target.value }))
-                  }
-                  placeholder="Verification question"
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900"
+                  required
+                  value={editForm.title}
+                  onChange={(e) => setEditForm((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="Title"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
                 />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="edit-category" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                    Category
+                  </label>
+                  <select
+                    id="edit-category"
+                    value={editForm.category}
+                    onChange={(e) => setEditForm((p) => ({ ...p, category: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c.value} value={c.value}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="edit-zone" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                    Campus zone
+                  </label>
+                  <select
+                    id="edit-zone"
+                    value={editForm.zoneId}
+                    onChange={(e) => setEditForm((p) => ({ ...p, zoneId: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  >
+                    <option value="">Auto-detect zone</option>
+                    {CAMPUS_ZONES.map((z) => (
+                      <option key={z.id} value={z.id}>
+                        {z.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label htmlFor="edit-location" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                  Location
+                </label>
+                <input
+                  id="edit-location"
+                  type="text"
+                  required
+                  value={editForm.location}
+                  onChange={(e) => setEditForm((p) => ({ ...p, location: e.target.value }))}
+                  placeholder="Location"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-description" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                  Description
+                </label>
+                <textarea
+                  id="edit-description"
+                  rows={3}
+                  required
+                  value={editForm.description}
+                  onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="Description"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                />
+              </div>
+              {item.type === 'found' && (
+                <div>
+                  <label htmlFor="edit-question" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                    Verification question
+                  </label>
+                  <input
+                    id="edit-question"
+                    type="text"
+                    value={editForm.verificationQuestion}
+                    onChange={(e) =>
+                      setEditForm((p) => ({ ...p, verificationQuestion: e.target.value }))
+                    }
+                    placeholder="Verification question"
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  />
+                </div>
               )}
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="px-5 py-4 border-t border-neutral-200 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowEdit(false)}
-                className="rounded-xl border border-neutral-300 bg-white px-4 py-2 text-[0.8125rem] font-medium text-neutral-700"
+                className="rounded-xl border border-neutral-300 bg-white px-4 py-2 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyAction === 'edit'}
-                className="rounded-xl bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60"
+                className="rounded-xl bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
               >
                 {busyAction === 'edit' ? 'Saving...' : 'Save changes'}
               </button>
@@ -871,52 +955,66 @@ export function ItemDetailPage() {
         >
           <form
             onSubmit={handleReportSubmit}
-            className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-md w-full p-5 sm:p-6 space-y-4"
+            className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-md w-full overflow-hidden"
           >
-            <div className="flex items-center justify-between">
-              <h2 id="report-item-title" className="text-[1.0625rem] font-semibold text-neutral-900">
+            <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
+              <h2 id="report-item-title" className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-neutral-900">
                 Report post
               </h2>
               <button
                 type="button"
                 onClick={() => setShowReport(false)}
                 aria-label="Close report dialog"
-                className="p-1.5 rounded-lg text-neutral-600 hover:bg-neutral-100"
+                className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <select
-              aria-label="Report reason"
-              value={reportReason}
-              onChange={(e) => setReportReason(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900"
-            >
-              {REPORT_REASONS.map((r) => (
-                <option key={r.value} value={r.value}>
-                  {r.label}
-                </option>
-              ))}
-            </select>
-            <textarea
-              rows={3}
-              value={reportNotes}
-              onChange={(e) => setReportNotes(e.target.value)}
-              placeholder="Optional details for moderators..."
-              className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900"
-            />
-            <div className="flex justify-end gap-2">
+            <div className="p-5 sm:p-6 space-y-3">
+              <div>
+                <label htmlFor="report-reason" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                  Reason
+                </label>
+                <select
+                  id="report-reason"
+                  aria-label="Report reason"
+                  value={reportReason}
+                  onChange={(e) => setReportReason(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                >
+                  {REPORT_REASONS.map((r) => (
+                    <option key={r.value} value={r.value}>
+                      {r.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="report-notes" className="block text-[0.75rem] font-medium text-neutral-700 mb-1">
+                  Details (optional)
+                </label>
+                <textarea
+                  id="report-notes"
+                  rows={3}
+                  value={reportNotes}
+                  onChange={(e) => setReportNotes(e.target.value)}
+                  placeholder="Optional details for moderators..."
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                />
+              </div>
+            </div>
+            <div className="px-5 py-4 border-t border-neutral-200 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setShowReport(false)}
-                className="rounded-xl border border-neutral-300 bg-white px-4 py-2 text-[0.8125rem] font-medium text-neutral-700"
+                className="rounded-xl border border-neutral-300 bg-white px-4 py-2 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busyAction === 'report'}
-                className="rounded-xl bg-rose-700 text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-rose-800 disabled:opacity-60"
+                className="rounded-xl bg-rose-700 text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-rose-800 disabled:opacity-60 transition-colors"
               >
                 {busyAction === 'report' ? 'Submitting...' : 'Submit report'}
               </button>

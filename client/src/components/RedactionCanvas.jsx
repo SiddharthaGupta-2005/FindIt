@@ -133,14 +133,19 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
     >
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2.5 min-w-0">
             <Shield className="w-4 h-4 text-accent shrink-0" aria-hidden="true" />
             <h2
               id="redaction-dialog-title"
-              className="text-[1.0625rem] font-semibold text-neutral-900 truncate"
+              className="text-[1.0625rem] font-semibold tracking-[-0.01em] text-neutral-900 truncate"
             >
               Blur sensitive info
             </h2>
+            {boxes.length > 0 && (
+              <span className="rounded-full border border-neutral-200 bg-neutral-100 px-2 py-0.5 font-mono-tabular text-[0.6875rem] font-semibold text-neutral-700 shrink-0">
+                {boxes.length} {boxes.length === 1 ? 'mask' : 'masks'}
+              </span>
+            )}
           </div>
           <button
             type="button"
@@ -156,7 +161,7 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
           <p className="text-[0.8125rem] text-neutral-600">
             Drag rectangles over roll numbers, addresses, phone numbers, or faces before uploading.
           </p>
-          <div className="flex justify-center bg-neutral-950/90 rounded-lg overflow-hidden border border-neutral-200">
+          <div className="flex justify-center bg-neutral-950/90 rounded-xl overflow-hidden border border-neutral-200">
             <div
               ref={stageRef}
               onMouseDown={handlePointerDown}
@@ -178,12 +183,16 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
               {[...boxes, ...(draftBox ? [draftBox] : [])].map((box, idx) => (
                 <div
                   key={idx}
-                  className="absolute bg-neutral-900/85 border border-white/60 pointer-events-none"
+                  className="absolute border border-white/75 pointer-events-none"
                   style={{
                     left: `${box.x * 100}%`,
                     top: `${box.y * 100}%`,
                     width: `${box.w * 100}%`,
                     height: `${box.h * 100}%`,
+                    backgroundColor: 'rgba(11, 13, 17, 0.92)',
+                    backgroundImage:
+                      'repeating-conic-gradient(rgba(255,255,255,0.08) 0% 25%, transparent 0% 50%)',
+                    backgroundSize: '10px 10px',
                   }}
                 />
               ))}
@@ -216,7 +225,7 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
             type="button"
             disabled={applying}
             onClick={handleApply}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-xl shadow-sm bg-accent text-white px-4 py-2 text-[0.8125rem] font-medium hover:bg-accent-hover disabled:opacity-60 transition-colors"
           >
             <Check className="w-3.5 h-3.5" aria-hidden="true" />
             {applying ? 'Applying...' : 'Apply redactions'}

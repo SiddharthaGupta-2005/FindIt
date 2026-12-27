@@ -259,7 +259,10 @@ export function PostItemPage() {
   return (
     <main className="max-w-3xl mx-auto px-4 sm:px-6 py-8">
       <div className="pb-6 border-b border-neutral-200">
-        <h1 className="text-[2rem] font-bold tracking-[-0.03em] text-neutral-900">
+        <p className="font-mono-tabular text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-accent">
+          Campus Report Intake
+        </p>
+        <h1 className="mt-1.5 text-[2rem] font-bold tracking-[-0.03em] leading-tight text-neutral-900">
           Post a lost or found item
         </h1>
         <p className="mt-1.5 text-[0.9375rem] text-neutral-600">
@@ -280,7 +283,7 @@ export function PostItemPage() {
           <div
             role="group"
             aria-label="Report type"
-            className="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-200"
+            className="grid grid-cols-2 sm:inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-200 gap-1"
           >
             <button
               type="button"
@@ -294,12 +297,18 @@ export function PostItemPage() {
                   return next;
                 });
               }}
-              className={`px-6 py-1.5 rounded-lg text-[0.875rem] font-medium transition-colors ${
+              className={`inline-flex items-center justify-center gap-2 px-6 py-2 rounded-lg text-[0.875rem] font-semibold border transition-colors ${
                 type === 'lost'
-                  ? 'bg-neutral-900 text-white shadow-sm'
-                  : 'text-neutral-700 hover:text-neutral-900'
+                  ? 'bg-white text-neutral-900 border-neutral-200 shadow-sm'
+                  : 'border-transparent text-neutral-600 hover:text-neutral-900'
               }`}
             >
+              <span
+                aria-hidden="true"
+                className={`w-2 h-2 rounded-full ${
+                  type === 'lost' ? 'bg-rose-600' : 'bg-neutral-400'
+                }`}
+              />
               Lost
             </button>
             <button
@@ -307,12 +316,18 @@ export function PostItemPage() {
               disabled={submitting}
               aria-pressed={type === 'found'}
               onClick={() => setType('found')}
-              className={`px-6 py-1.5 rounded-lg text-[0.875rem] font-medium transition-colors ${
+              className={`inline-flex items-center justify-center gap-2 px-6 py-2 rounded-lg text-[0.875rem] font-semibold border transition-colors ${
                 type === 'found'
-                  ? 'bg-neutral-900 text-white shadow-sm'
-                  : 'text-neutral-700 hover:text-neutral-900'
+                  ? 'bg-white text-neutral-900 border-neutral-200 shadow-sm'
+                  : 'border-transparent text-neutral-600 hover:text-neutral-900'
               }`}
             >
+              <span
+                aria-hidden="true"
+                className={`w-2 h-2 rounded-full ${
+                  type === 'found' ? 'bg-emerald-600' : 'bg-neutral-400'
+                }`}
+              />
               Found
             </button>
           </div>
@@ -320,21 +335,26 @@ export function PostItemPage() {
 
         {linkedLostItemId && type === 'found' && (
           <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 flex items-center justify-between gap-3">
-            <p className="text-[0.8125rem] text-blue-900">
-              This post will be linked directly to the selected lost item report.
-            </p>
+            <div className="min-w-0">
+              <p className="font-mono-tabular text-[0.6875rem] font-semibold uppercase tracking-[0.06em] text-blue-800">
+                Linked report
+              </p>
+              <p className="mt-0.5 text-[0.8125rem] text-blue-900">
+                This post will be linked directly to the selected lost item report.
+              </p>
+            </div>
             <button
               type="button"
               disabled={submitting}
               onClick={() => setLinkedLostItemId('')}
-              className="text-[0.8125rem] font-medium text-blue-900 underline hover:no-underline shrink-0"
+              className="rounded-lg border border-blue-200 bg-white px-2.5 py-1 text-[0.75rem] font-medium text-blue-900 hover:bg-blue-100/60 dark:hover:bg-blue-950/60 shrink-0 transition-colors"
             >
               Unlink
             </button>
           </div>
         )}
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+        <div className="pt-5 border-t border-neutral-200 grid grid-cols-1 sm:grid-cols-2 gap-5">
           <div className="sm:col-span-2">
             <label
               htmlFor="item-title"
@@ -353,7 +373,7 @@ export function PostItemPage() {
                   ? 'e.g., Blue Hydroflask Bottle'
                   : 'e.g., Black Wireless Earbuds Case'
               }
-              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
             />
             {fieldErrors.title && (
               <p role="alert" className="mt-1.5 text-[0.8125rem] text-rose-700">
@@ -374,7 +394,7 @@ export function PostItemPage() {
               value={category}
               disabled={submitting}
               onChange={(e) => setCategory(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
             >
               {CATEGORIES.map((cat) => (
                 <option key={cat.value} value={cat.value}>
@@ -396,7 +416,7 @@ export function PostItemPage() {
               value={zoneId}
               disabled={submitting}
               onChange={(e) => setZoneId(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
             >
               <option value="">Auto-detect from location</option>
               {CAMPUS_ZONES.map((zone) => (
@@ -421,7 +441,7 @@ export function PostItemPage() {
               disabled={submitting}
               onChange={(e) => setLocation(e.target.value)}
               placeholder="e.g., Central Library, 2nd floor"
-              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
             />
             {fieldErrors.location && (
               <p role="alert" className="mt-1.5 text-[0.8125rem] text-rose-700">
@@ -443,18 +463,23 @@ export function PostItemPage() {
               value={occurredAt}
               disabled={submitting}
               onChange={(e) => setOccurredAt(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent font-mono-tabular"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 font-mono-tabular transition-colors"
             />
           </div>
         </div>
 
         <div>
-          <label
-            htmlFor="item-description"
-            className="block text-[0.8125rem] font-medium text-neutral-800 mb-1.5"
-          >
-            Description
-          </label>
+          <div className="flex items-center justify-between gap-2 mb-1.5">
+            <label
+              htmlFor="item-description"
+              className="block text-[0.8125rem] font-medium text-neutral-800"
+            >
+              Description
+            </label>
+            <span className="font-mono-tabular text-[0.6875rem] text-neutral-500">
+              {description.trim().length}/1000
+            </span>
+          </div>
           <textarea
             id="item-description"
             rows={4}
@@ -462,7 +487,7 @@ export function PostItemPage() {
             disabled={submitting}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Describe distinguishing marks, color, brand, or when you noticed it."
-            className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent resize-y"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 resize-y transition-colors"
           />
           {fieldErrors.description && (
             <p role="alert" className="mt-1.5 text-[0.8125rem] text-rose-700">
@@ -472,14 +497,19 @@ export function PostItemPage() {
         </div>
 
         {type === 'found' && (
-          <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4">
-            <label
-              htmlFor="item-verification"
-              className="block text-[0.8125rem] font-medium text-neutral-900 mb-1"
-            >
-              Verification question
-            </label>
-            <p className="text-[0.8125rem] text-neutral-600 mb-2.5">
+          <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-4 sm:p-5 space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <label
+                htmlFor="item-verification"
+                className="block text-[0.8125rem] font-semibold text-neutral-900"
+              >
+                Verification question
+              </label>
+              <span className="rounded-full border border-neutral-200 bg-white px-2.5 py-0.5 font-mono-tabular text-[0.6875rem] font-medium uppercase tracking-[0.04em] text-neutral-600">
+                Required
+              </span>
+            </div>
+            <p className="text-[0.8125rem] text-neutral-600">
               Ask something only the true owner knows. Your email stays hidden until you approve
               their answer.
             </p>
@@ -490,17 +520,17 @@ export function PostItemPage() {
               disabled={submitting}
               onChange={(e) => setVerificationQuestion(e.target.value)}
               placeholder="e.g., What sticker is on the back?"
-              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:border-accent"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-[0.9375rem] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
             />
             {fieldErrors.verificationQuestion && (
-              <p role="alert" className="mt-1.5 text-[0.8125rem] text-rose-700">
+              <p role="alert" className="text-[0.8125rem] text-rose-700">
                 {fieldErrors.verificationQuestion}
               </p>
             )}
           </div>
         )}
 
-        <div className="space-y-3">
+        <div className="pt-5 border-t border-neutral-200 space-y-3">
           <label
             htmlFor="item-image"
             className="block text-[0.8125rem] font-medium text-neutral-800"
@@ -509,30 +539,35 @@ export function PostItemPage() {
           </label>
           {previewUrl ? (
             <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 space-y-3">
-              <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+              <div className="flex flex-col sm:flex-row sm:items-start gap-4">
                 <img
                   src={previewUrl}
                   alt="Selected item preview"
-                  className="w-32 h-24 object-cover rounded-lg border border-neutral-200"
+                  className="w-32 h-24 object-cover rounded-lg border border-neutral-200 shrink-0"
                 />
-                <div className="flex-1 min-w-0 space-y-1">
+                <div className="flex-1 min-w-0 space-y-2">
                   <p className="text-[0.875rem] font-medium text-neutral-900 truncate">
                     {imageFile?.name}
                   </p>
-                  <p className="font-mono-tabular text-[0.75rem] text-neutral-600">
-                    {compressionStats
-                      ? `Compressed ${formatBytes(compressionStats.originalBytes)} → ${formatBytes(compressionStats.compressedBytes)} · EXIF stripped`
-                      : formatBytes(imageFile?.size || 0)}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 font-mono-tabular text-[0.7rem] font-medium text-emerald-800">
+                      {compressionStats
+                        ? `Compressed ${formatBytes(compressionStats.originalBytes)} → ${formatBytes(compressionStats.compressedBytes)} · EXIF stripped`
+                        : formatBytes(imageFile?.size || 0)}
+                    </span>
+                  </div>
                   {detectedColors.length > 0 && (
-                    <div className="flex items-center gap-1.5 flex-wrap pt-1">
+                    <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+                      <span className="font-mono-tabular text-[0.6875rem] uppercase tracking-[0.05em] text-neutral-500 mr-0.5">
+                        Colors
+                      </span>
                       {detectedColors.map((color, idx) => (
                         <span
                           key={`${color.hex}-${idx}`}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-2.5 py-0.5 text-[0.75rem] text-neutral-800"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-neutral-300 bg-white px-2.5 py-0.5 font-mono-tabular text-[0.7rem] text-neutral-800"
                         >
                           <span
-                            className="w-2.5 h-2.5 rounded-full border border-neutral-300"
+                            className="w-2.5 h-2.5 rounded-full border border-neutral-300 shrink-0"
                             style={{ backgroundColor: color.hex }}
                             aria-hidden="true"
                           />
@@ -546,7 +581,7 @@ export function PostItemPage() {
                   type="button"
                   disabled={submitting}
                   onClick={clearImage}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-100 transition-colors self-start sm:self-center"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-100 transition-colors self-start shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                   Remove
@@ -565,7 +600,7 @@ export function PostItemPage() {
                   }`}
                 >
                   <Shield className="w-3.5 h-3.5" aria-hidden="true" />
-                  Blur Sensitive Info
+                  Blur sensitive info
                 </button>
                 <button
                   type="button"
@@ -578,7 +613,7 @@ export function PostItemPage() {
                   ) : (
                     <Sparkles className="w-3.5 h-3.5" aria-hidden="true" />
                   )}
-                  {analyzingDraft ? 'Analyzing...' : 'Auto-Fill from Photo'}
+                  {analyzingDraft ? 'Analyzing...' : 'Auto-fill from photo'}
                 </button>
                 {isSensitiveCategory && (
                   <span className="text-[0.75rem] text-amber-800">

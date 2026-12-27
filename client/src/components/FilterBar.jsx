@@ -81,11 +81,11 @@ export function FilterBar({
             type="search"
             value={searchText}
             onChange={(e) => setSearchText(e.target.value)}
-            placeholder="Search title, description, or location... (press /)"
+            placeholder="Search title, description, or location..."
             aria-label="Search items"
-            className="w-full h-10 pl-10 pr-9 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 placeholder:text-neutral-500 focus:border-accent"
+            className="w-full h-10 pl-10 pr-10 rounded-xl border border-neutral-300 bg-white text-[0.875rem] text-neutral-900 placeholder:text-neutral-500 focus:border-accent transition-colors"
           />
-          {searchText && (
+          {searchText ? (
             <button
               type="button"
               onClick={() => {
@@ -93,10 +93,17 @@ export function FilterBar({
                 onChange({ q: '', page: 1 });
               }}
               aria-label="Clear search"
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-900 transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 p-0.5 rounded-md text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
+          ) : (
+            <kbd
+              aria-hidden="true"
+              className="hidden sm:inline-flex items-center justify-center absolute right-3 top-1/2 -translate-y-1/2 min-w-[20px] h-5 px-1.5 rounded-md border border-neutral-200 bg-neutral-50 font-mono-tabular text-[0.6875rem] font-medium text-neutral-500 pointer-events-none"
+            >
+              /
+            </kbd>
           )}
         </div>
 
@@ -104,7 +111,7 @@ export function FilterBar({
           <button
             type="button"
             onClick={onOpenVisualSearch}
-            className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-100 transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center justify-center gap-1.5 h-10 px-3.5 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] font-medium text-neutral-800 hover:bg-neutral-50 hover:border-neutral-400 transition-colors whitespace-nowrap shrink-0"
           >
             <Camera className="w-4 h-4 text-accent" aria-hidden="true" />
             Search by Photo
@@ -112,15 +119,15 @@ export function FilterBar({
         )}
       </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5">
+      <div className="pt-3 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
           <select
             id="filter-category"
             name="category"
             aria-label="Filter by category"
             value={category}
             onChange={(e) => onChange({ category: e.target.value, page: 1 })}
-            className="h-9 px-3 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent"
+            className="h-9 px-3 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent transition-colors"
           >
             <option value="">All categories</option>
             {CATEGORIES.map((cat) => (
@@ -136,7 +143,7 @@ export function FilterBar({
             aria-label="Filter by campus zone"
             value={zoneId}
             onChange={(e) => onChange({ zoneId: e.target.value, page: 1 })}
-            className="h-9 px-3 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent"
+            className="h-9 px-3 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent transition-colors"
           >
             <option value="">All zones</option>
             {CAMPUS_ZONES.map((zone) => (
@@ -152,7 +159,7 @@ export function FilterBar({
             aria-label="Filter by status"
             value={status}
             onChange={(e) => onChange({ status: e.target.value, page: 1 })}
-            className="h-9 px-3 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent"
+            className="h-9 px-3 rounded-xl border border-neutral-300 bg-white text-[0.8125rem] text-neutral-900 focus:border-accent transition-colors"
           >
             {STATUS_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -166,13 +173,13 @@ export function FilterBar({
           <div
             role="group"
             aria-label="Toggle feed view"
-            className="inline-flex rounded-xl p-0.5 bg-neutral-100 border border-neutral-200"
+            className="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-200"
           >
             <button
               type="button"
               aria-pressed={viewMode === 'grid'}
               onClick={() => onViewModeChange('grid')}
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-[0.8125rem] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[0.8125rem] font-medium transition-colors ${
                 viewMode === 'grid'
                   ? 'bg-neutral-900 text-white shadow-sm'
                   : 'text-neutral-700 hover:text-neutral-900'
@@ -185,7 +192,7 @@ export function FilterBar({
               type="button"
               aria-pressed={viewMode === 'map'}
               onClick={() => onViewModeChange('map')}
-              className={`inline-flex items-center gap-1 px-3 py-1 rounded-lg text-[0.8125rem] font-medium transition-colors ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-[0.8125rem] font-medium transition-colors ${
                 viewMode === 'map'
                   ? 'bg-neutral-900 text-white shadow-sm'
                   : 'text-neutral-700 hover:text-neutral-900'

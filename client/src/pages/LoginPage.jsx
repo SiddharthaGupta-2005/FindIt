@@ -53,7 +53,13 @@ export function LoginPage() {
   return (
     <main className="max-w-lg mx-auto px-4 sm:px-6 py-12 sm:py-16">
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-sm p-6 sm:p-8">
-        <h1 className="text-[1.75rem] font-bold tracking-[-0.025em] text-neutral-900">
+        <div className="flex items-center gap-2 mb-3">
+          <span className="w-2 h-2 rounded-full bg-accent shrink-0" aria-hidden="true" />
+          <span className="font-mono-tabular text-[0.75rem] font-medium uppercase tracking-[0.06em] text-neutral-500">
+            Campus Access
+          </span>
+        </div>
+        <h1 className="text-[1.75rem] font-bold tracking-[-0.03em] text-neutral-900">
           Sign in to FindIt
         </h1>
         <p className="mt-2 text-[0.9375rem] text-neutral-600">
@@ -62,12 +68,18 @@ export function LoginPage() {
 
         <div className="mt-6 pt-6 border-t border-neutral-200">
           {isMissingClientId ? (
-            <div className="border border-amber-300 bg-amber-50 p-4 text-[0.8125rem] text-amber-900">
+            <div className="border border-amber-300 bg-amber-50 rounded-xl p-4 text-[0.8125rem] text-amber-900">
               <p className="font-semibold">Google Client ID not configured</p>
               <p className="mt-1">
-                Set <code className="font-mono-tabular bg-amber-100 px-1">VITE_GOOGLE_CLIENT_ID</code>{' '}
-                in <code className="font-mono-tabular bg-amber-100 px-1">client/.env</code> and
-                restart Vite to enable live Google sign-in.
+                Set{' '}
+                <code className="font-mono-tabular bg-amber-100 rounded px-1 py-0.5">
+                  VITE_GOOGLE_CLIENT_ID
+                </code>{' '}
+                in{' '}
+                <code className="font-mono-tabular bg-amber-100 rounded px-1 py-0.5">
+                  client/.env
+                </code>{' '}
+                and restart Vite to enable live Google sign-in.
               </p>
             </div>
           ) : (
@@ -92,7 +104,7 @@ export function LoginPage() {
           {error && (
             <div
               role="alert"
-              className="mt-4 flex items-start gap-2.5 border border-rose-200 bg-rose-50 px-3.5 py-3 text-[0.8125rem] text-rose-800"
+              className="mt-4 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-[0.8125rem] text-rose-800"
             >
               <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
               <span>{error}</span>

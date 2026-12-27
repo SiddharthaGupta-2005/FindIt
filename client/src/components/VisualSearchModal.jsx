@@ -77,47 +77,62 @@ export function VisualSearchModal({ onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="visual-search-title"
-      className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose?.();
+      }}
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
     >
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <Camera className="w-4 h-4 text-accent" aria-hidden="true" />
+          <div className="flex items-center gap-2.5">
+            <span className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-accent-subtle text-accent">
+              <Camera className="w-4 h-4" aria-hidden="true" />
+            </span>
             <h2
               id="visual-search-title"
-              className="text-[1.0625rem] font-semibold text-neutral-900"
+              className="text-[1.0625rem] font-semibold tracking-[-0.02em] text-neutral-900"
             >
               Search by photo
             </h2>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close visual search"
-            className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+          <div className="flex items-center gap-2">
+            <kbd
+              aria-hidden="true"
+              className="hidden sm:inline-flex items-center rounded-md border border-neutral-200 bg-neutral-50 px-1.5 py-0.5 font-mono-tabular text-[0.6875rem] text-neutral-500"
+            >
+              ESC
+            </kbd>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Close visual search"
+              className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
         </div>
 
         <div className="p-5 overflow-auto space-y-4">
           <label
             htmlFor="visual-search-input"
-            className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-6 cursor-pointer hover:border-accent hover:bg-accent-subtle/40 transition-colors"
+            className="flex flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-neutral-300 bg-neutral-50 px-4 py-7 cursor-pointer hover:border-accent hover:bg-accent-subtle transition-colors"
           >
             {previewUrl ? (
               <img
                 src={previewUrl}
                 alt="Query preview"
-                className="w-28 h-20 object-cover rounded-lg border border-neutral-200"
+                className="w-28 h-20 object-cover rounded-xl border border-neutral-200 shadow-sm"
               />
             ) : (
-              <Camera className="w-6 h-6 text-neutral-500" aria-hidden="true" />
+              <span className="inline-flex items-center justify-center w-11 h-11 rounded-xl border border-neutral-200 bg-white text-accent shadow-sm">
+                <Camera className="w-5 h-5" aria-hidden="true" />
+              </span>
             )}
-            <span className="text-[0.875rem] font-medium text-neutral-800">
+            <span className="text-[0.875rem] font-medium text-neutral-900">
               {searching ? 'Finding visually similar items...' : 'Upload a photo to match open items'}
             </span>
-            <span className="text-[0.75rem] text-neutral-600">
+            <span className="font-mono-tabular text-[0.7rem] text-neutral-500 text-center">
               Processed in memory only — never saved to Cloudinary or the database.
             </span>
           </label>
@@ -142,7 +157,10 @@ export function VisualSearchModal({ onClose }) {
           )}
 
           {searching && (
-            <div className="flex items-center justify-center gap-2 py-4 text-[0.875rem] text-neutral-600">
+            <div
+              role="status"
+              className="flex items-center justify-center gap-2 py-4 text-[0.875rem] text-neutral-600"
+            >
               <Loader2 className="w-4 h-4 animate-spin text-accent" aria-hidden="true" />
               <span>Running CLIP + CIELAB similarity search...</span>
             </div>
@@ -171,19 +189,19 @@ export function VisualSearchModal({ onClose }) {
                           className="w-full h-full object-cover"
                         />
                       ) : (
-                        <Package className="w-5 h-5 text-neutral-400" aria-hidden="true" />
+                        <Package className="w-5 h-5 text-neutral-500" aria-hidden="true" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[0.9375rem] font-medium text-neutral-900 truncate">
+                      <p className="text-[0.9375rem] font-semibold text-neutral-900 truncate">
                         {item.title}
                       </p>
-                      <p className="text-[0.75rem] text-neutral-600 truncate mt-0.5">
+                      <p className="font-mono-tabular text-[0.75rem] text-neutral-600 truncate mt-0.5">
                         {item.location}
                       </p>
                     </div>
-                    <div className="flex flex-col items-end gap-1 shrink-0">
-                      <span className="inline-flex items-center rounded-full border border-accent bg-accent-subtle text-accent px-2 py-0.5 font-mono-tabular text-[0.7rem] font-semibold">
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
+                      <span className="inline-flex items-center rounded-full border border-accent bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[0.7rem] font-semibold">
                         {Math.round((item.similarityScore || 0) * 100)}%
                       </span>
                       <StatusBadge value={item.type} />

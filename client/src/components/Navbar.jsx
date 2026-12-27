@@ -49,7 +49,7 @@ export function Navbar() {
             className="inline-flex items-center gap-2 text-[1.375rem] font-bold tracking-[-0.03em] text-neutral-900 hover:text-accent transition-colors whitespace-nowrap"
           >
             <span
-              className="w-2.5 h-2.5 rounded-full bg-accent inline-block"
+              className="w-2.5 h-2.5 rounded-full bg-accent inline-block shrink-0"
               aria-hidden="true"
             />
             FindIt
@@ -79,7 +79,7 @@ export function Navbar() {
             onClick={() => setIsDark((prev) => !prev)}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={isDark}
-            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 rounded-lg px-2.5 py-1.5 bg-white hover:bg-neutral-50 transition-colors"
+            className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 rounded-lg px-2.5 py-1.5 bg-white hover:bg-neutral-50 transition-colors whitespace-nowrap shrink-0"
           >
             {isDark ? (
               <>
@@ -119,7 +119,7 @@ export function Navbar() {
               <button
                 type="button"
                 onClick={handleLogout}
-                className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 rounded-lg px-3 py-1.5 bg-white hover:bg-neutral-50 transition-colors"
+                className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 rounded-lg px-3 py-1.5 bg-white hover:bg-neutral-50 transition-colors whitespace-nowrap shrink-0"
               >
                 <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                 Sign out
@@ -142,18 +142,26 @@ export function Navbar() {
             onClick={() => setIsDark((prev) => !prev)}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={isDark}
-            className="inline-flex items-center justify-center p-2 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 transition-colors"
+            className="inline-flex items-center justify-center p-2 rounded-lg border border-neutral-300 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
           >
-            {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            {isDark ? (
+              <Sun className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <Moon className="w-4 h-4" aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
-            className="inline-flex items-center justify-center p-2 rounded-lg border border-neutral-200 text-neutral-700 hover:bg-neutral-100 transition-colors"
+            className="inline-flex items-center justify-center p-2 rounded-lg border border-neutral-300 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors"
           >
-            {menuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            {menuOpen ? (
+              <X className="w-5 h-5" aria-hidden="true" />
+            ) : (
+              <Menu className="w-5 h-5" aria-hidden="true" />
+            )}
           </button>
         </div>
       </div>
@@ -210,7 +218,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 border border-neutral-300 px-3 py-1.5 bg-white hover:bg-neutral-50 transition-colors shrink-0"
+                  className="inline-flex items-center gap-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:text-neutral-900 border border-neutral-300 rounded-lg px-3 py-1.5 bg-white hover:bg-neutral-50 transition-colors whitespace-nowrap shrink-0"
                 >
                   <LogOut className="w-3.5 h-3.5" aria-hidden="true" />
                   Sign out
@@ -220,7 +228,7 @@ export function Navbar() {
               <Link
                 to="/login"
                 onClick={() => setMenuOpen(false)}
-                className="w-full inline-flex items-center justify-center text-[0.8125rem] font-medium bg-accent text-white px-4 py-2 hover:bg-accent-hover transition-colors"
+                className="w-full inline-flex items-center justify-center text-[0.8125rem] font-medium bg-accent text-white rounded-lg px-4 py-2 hover:bg-accent-hover transition-colors"
               >
                 Sign in
               </Link>
