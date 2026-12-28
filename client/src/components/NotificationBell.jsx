@@ -95,7 +95,7 @@ export function NotificationBell({
         <div
           role="region"
           aria-label="Notifications"
-          className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white border border-neutral-200 rounded-2xl shadow-xl overflow-hidden z-50"
+          className="fi-popover-enter absolute right-0 mt-2 w-80 max-w-[90vw] bg-white border border-neutral-200 rounded-2xl shadow-xl overflow-hidden z-50"
         >
           <div className="px-4 py-3 border-b border-neutral-200 flex items-center justify-between gap-2">
             <span className="text-[0.875rem] font-semibold text-neutral-900">

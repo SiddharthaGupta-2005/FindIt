@@ -315,6 +315,199 @@ html.dark .fi-blueprint-bg {
   font-variant-numeric: tabular-nums;
 }
 
+/* Tactile interaction transitions (explicit GPU-friendly properties only) */
+button,
+[role='button'],
+[role='tab'],
+a[class*='rounded-'] {
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 160ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+button:not(:disabled):active,
+[role='button']:not([aria-disabled='true']):active,
+[role='tab']:not([aria-disabled='true']):active,
+a[class*='rounded-']:not(.fi-card-interactive):active {
+  transform: scale(0.97);
+}
+
+ul button:not(:disabled):active,
+button.w-full:not(:disabled):active,
+a.w-full[class*='rounded-']:active {
+  transform: scale(0.985);
+}
+
+button.bg-accent:not(:disabled):hover,
+a.bg-accent:hover,
+button.bg-emerald-600:not(:disabled):hover,
+button.bg-emerald-700:not(:disabled):hover,
+a.bg-emerald-700:hover,
+button.bg-rose-600:not(:disabled):hover,
+a.bg-rose-600:hover,
+button.bg-amber-600:not(:disabled):hover,
+button.bg-amber-700:not(:disabled):hover,
+a.bg-amber-700:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -2px rgba(17, 19, 21, 0.2);
+}
+
+html.dark button.bg-accent:not(:disabled):hover,
+html.dark a.bg-accent:hover,
+html.dark button.bg-emerald-600:not(:disabled):hover,
+html.dark button.bg-emerald-700:not(:disabled):hover,
+html.dark a.bg-emerald-700:hover,
+html.dark button.bg-rose-600:not(:disabled):hover,
+html.dark a.bg-rose-600:hover,
+html.dark button.bg-amber-600:not(:disabled):hover,
+html.dark button.bg-amber-700:not(:disabled):hover,
+html.dark a.bg-amber-700:hover {
+  box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.48);
+}
+
+.fi-card-interactive {
+  transition-property: background-color, border-color, color, box-shadow, transform, opacity;
+  transition-duration: 200ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fi-card-interactive:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -10px rgba(17, 19, 21, 0.16);
+}
+
+html.dark .fi-card-interactive:hover {
+  box-shadow: 0 12px 28px -10px rgba(0, 0, 0, 0.55);
+}
+
+.fi-card-interactive:active {
+  transform: scale(0.985);
+}
+
+.fi-ripple-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9999;
+  overflow: hidden;
+}
+
+.fi-ripple-clip {
+  position: fixed;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.fi-click-ripple {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform: scale(0);
+  opacity: 0.9;
+  animation: fi-ripple 440ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.fi-modal-backdrop {
+  animation: fi-backdrop-in 180ms ease-out both;
+}
+
+.fi-modal-backdrop > * {
+  animation: fi-modal-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fi-page-enter {
+  animation: fi-page-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fi-toast-enter {
+  animation: fi-toast-in 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fi-popover-enter {
+  transform-origin: top right;
+  animation: fi-popover-in 170ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.fi-icon-pop {
+  display: inline-flex;
+  animation: fi-icon-pop 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes fi-ripple {
+  from {
+    transform: scale(0);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+@keyframes fi-backdrop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fi-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fi-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fi-toast-in {
+  from {
+    opacity: 0;
+    transform: translateX(18px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes fi-popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fi-icon-pop {
+  from {
+    transform: scale(0.7) rotate(-25deg);
+    opacity: 0.5;
+  }
+  to {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
 @media print {
   body * {
     visibility: hidden;
@@ -339,7 +532,8 @@ html.dark .fi-blueprint-bg {
     z-index: 9999;
   }
 
-  .no-print {
+  .no-print,
+  .fi-ripple-layer {
     display: none !important;
   }
 }
@@ -352,5 +546,16 @@ html.dark .fi-blueprint-bg {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+
+  button:not(:disabled):active,
+  [role='button']:not([aria-disabled='true']):active,
+  [role='tab']:not([aria-disabled='true']):active,
+  a[class*='rounded-']:active,
+  .fi-card-interactive:hover,
+  .fi-card-interactive:active,
+  button:not(:disabled):hover,
+  a[class*='rounded-']:hover {
+    transform: none !important;
   }
 }

@@ -146,7 +146,7 @@ export function Modal({
       aria-label={ariaLabel}
       tabIndex={-1}
       onClick={handleBackdropClick}
-      className={`fixed inset-0 z-50 !mt-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center outline-none ${overlayClassName}`}
+      className={`fi-modal-backdrop fixed inset-0 z-50 !mt-0 bg-black/60 backdrop-blur-[2px] flex items-center justify-center outline-none ${overlayClassName}`}
     >
       {children}
     </div>

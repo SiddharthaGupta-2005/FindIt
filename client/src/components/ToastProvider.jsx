@@ -93,7 +93,7 @@ export function ToastProvider({ children }) {
               onFocus={() => clearTimer(toast.id)}
               onMouseLeave={() => scheduleDismiss(toast.id, Math.min(toast.duration || 4000, 3000))}
               onBlur={() => scheduleDismiss(toast.id, Math.min(toast.duration || 4000, 3000))}
-              className={`pointer-events-auto flex items-start gap-3 rounded-xl shadow-md border px-4 py-3 text-[0.8125rem] ${TONE_STYLES[toast.type] || TONE_STYLES.info}`}
+              className={`fi-toast-enter pointer-events-auto flex items-start gap-3 rounded-xl shadow-md border px-4 py-3 text-[0.8125rem] ${TONE_STYLES[toast.type] || TONE_STYLES.info}`}
             >
               <Icon
                 className={`w-4 h-4 mt-0.5 shrink-0 ${TONE_ICON_COLORS[toast.type] || TONE_ICON_COLORS.info}`}

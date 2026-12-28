@@ -108,9 +108,13 @@ export function Navbar() {
             className="w-9 h-9 rounded-full border border-neutral-200 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 flex items-center justify-center transition-colors shrink-0"
           >
             {isDark ? (
-              <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              <span key="sun" className="fi-icon-pop">
+                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              </span>
             ) : (
-              <Moon className="w-4 h-4" aria-hidden="true" />
+              <span key="moon" className="fi-icon-pop">
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              </span>
             )}
           </button>
 
@@ -172,9 +176,13 @@ export function Navbar() {
             className="w-11 h-11 sm:w-9 sm:h-9 rounded-full border border-neutral-200 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 flex items-center justify-center transition-colors shrink-0"
           >
             {isDark ? (
-              <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              <span key="sun-m" className="fi-icon-pop">
+                <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
+              </span>
             ) : (
-              <Moon className="w-4 h-4" aria-hidden="true" />
+              <span key="moon-m" className="fi-icon-pop">
+                <Moon className="w-4 h-4" aria-hidden="true" />
+              </span>
             )}
           </button>
           <button
@@ -194,7 +202,7 @@ export function Navbar() {
       </div>
 
       {menuOpen && (
-        <div className="md:hidden border-t border-neutral-200 bg-white px-4 py-3 space-y-2">
+        <div className="fi-popover-enter md:hidden border-t border-neutral-200 bg-white px-4 py-3 space-y-2">
           <nav className="flex flex-col gap-1" aria-label="Mobile navigation">
             <NavLink
               to="/"
