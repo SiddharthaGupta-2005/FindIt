@@ -3,6 +3,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { ErrorBoundary } from './components/ErrorBoundary.jsx';
 import { Navbar } from './components/Navbar.jsx';
 import { ProtectedRoute } from './components/ProtectedRoute.jsx';
+import { ServerWakeBanner } from './components/ServerWakeBanner.jsx';
 import { ToastProvider } from './components/ToastProvider.jsx';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { AdminPage } from './pages/AdminPage.jsx';
@@ -24,6 +25,7 @@ export function App() {
             <BrowserRouter>
               <div className="min-h-screen flex flex-col bg-neutral-50 text-neutral-900">
                 <Navbar />
+                <ServerWakeBanner />
                 <div className="flex-1">
                   <Routes>
                     <Route path="/" element={<FeedPage />} />

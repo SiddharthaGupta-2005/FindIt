@@ -169,7 +169,7 @@ export function Navbar() {
             onClick={() => setIsDark((prev) => !prev)}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
             aria-pressed={isDark}
-            className="w-9 h-9 rounded-full border border-neutral-200 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 flex items-center justify-center transition-colors shrink-0"
+            className="w-11 h-11 sm:w-9 sm:h-9 rounded-full border border-neutral-200 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 flex items-center justify-center transition-colors shrink-0"
           >
             {isDark ? (
               <Sun className="w-4 h-4 text-amber-400" aria-hidden="true" />
@@ -182,7 +182,7 @@ export function Navbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
-            className="w-9 h-9 inline-flex items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors shrink-0"
+            className="w-11 h-11 sm:w-9 sm:h-9 inline-flex items-center justify-center rounded-xl border border-neutral-200 bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors shrink-0"
           >
             {menuOpen ? (
               <X className="w-5 h-5" aria-hidden="true" />

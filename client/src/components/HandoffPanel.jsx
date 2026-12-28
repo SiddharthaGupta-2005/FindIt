@@ -71,13 +71,13 @@ export function HandoffPanel({
   if (isVerified) {
     return (
       <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-5 flex items-start gap-3">
-        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true" />
+        <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-300 mt-0.5 shrink-0" aria-hidden="true" />
         <div>
-          <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+          <p className="text-sm font-semibold text-emerald-700 dark:text-emerald-300">
             Secure handoff verified
           </p>
           <p className="text-xs sm:text-[0.8125rem] text-neutral-600 mt-0.5">
-            Physical handover was confirmed via 6-digit PIN and recorded in the custody timeline.
+            Physical handover was confirmed via 6-digit PIN and recorded in the item activity history.
           </p>
         </div>
       </div>
@@ -123,12 +123,15 @@ export function HandoffPanel({
             >
               {handoffCode}
             </p>
+            <p className="mt-2 text-xs font-medium text-amber-800 dark:text-amber-300">
+              Only share this PIN in person once the item is in your hand.
+            </p>
           </div>
         </div>
 
         <div className="border-t border-neutral-200 pt-3.5 space-y-2">
           <p className="font-mono-tabular text-[10px] font-semibold uppercase tracking-[0.08em] text-neutral-500">
-            Recommended Safe Campus Desks
+            Recommended safe public meetup spots
           </p>
           <ul className="flex flex-wrap gap-1.5">
             {SAFE_HANDOFF_ZONES.map((zone) => (
@@ -172,7 +175,7 @@ export function HandoffPanel({
           onChange={(e) => setCodeInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
           placeholder="000000"
           aria-label="6-digit handoff PIN"
-          className="w-full sm:w-44 h-10 px-3.5 rounded-xl border border-neutral-300 bg-white font-mono-tabular text-base font-bold tracking-[0.22em] text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+          className="w-full sm:w-44 h-10 px-3.5 rounded-xl border border-neutral-300 bg-white font-mono-tabular text-base font-bold tracking-[0.22em] text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
         />
         <button
           type="submit"

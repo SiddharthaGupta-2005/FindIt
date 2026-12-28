@@ -6,6 +6,8 @@ export function useNotifications(user) {
   const [unreadCount, setUnreadCount] = useState(0);
   const [mode, setMode] = useState('sse');
   const errorTimesRef = useRef([]);
+  const seenIdsRef = useRef(new Set());
+  const lastUserIdRef = useRef(user?.id ?? null);
 
   const refresh = useCallback(
     async (signal) => {
@@ -13,7 +15,11 @@ export function useNotifications(user) {
       try {
         const data = await notificationsApi.list(signal);
         if (data) {
-          setNotifications(data.notifications || []);
+          const list = data.notifications || [];
+          for (const item of list) {
+            if (item?.id) seenIdsRef.current.add(item.id);
+          }
+          setNotifications(list);
           setUnreadCount(Number(data.unreadCount || 0));
         }
       } catch {
@@ -24,7 +30,14 @@ export function useNotifications(user) {
   );
 
   useEffect(() => {
+    const userId = user?.id ?? null;
+    if (lastUserIdRef.current !== userId) {
+      seenIdsRef.current = new Set();
+      lastUserIdRef.current = userId;
+    }
+
     if (!user) {
+      seenIdsRef.current = new Set();
       setNotifications([]);
       setUnreadCount(0);
       return undefined;
@@ -52,11 +65,15 @@ export function useNotifications(user) {
       try {
         const incoming = JSON.parse(event.data);
         if (!incoming?.id) return;
+        if (seenIdsRef.current.has(incoming.id)) return;
+        seenIdsRef.current.add(incoming.id);
         setNotifications((prev) => {
           if (prev.some((n) => n.id === incoming.id)) return prev;
           return [incoming, ...prev].slice(0, 30);
         });
-        setUnreadCount((prev) => prev + 1);
+        if (!incoming.readAt) {
+          setUnreadCount((prev) => prev + 1);
+        }
       } catch {
         // Ignore non-JSON pings
       }

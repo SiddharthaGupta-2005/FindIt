@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ToastProvider } from '../components/ToastProvider.jsx';
 import { AuthProvider } from '../context/AuthContext.jsx';
 import { ItemDetailPage } from '../pages/ItemDetailPage.jsx';
@@ -30,6 +30,10 @@ function renderPostPage() {
 }
 
 describe('PostItemPage', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+  });
+
   it('requires verificationQuestion when Found is selected and blocks submit when blank', async () => {
     const fetchMock = vi.spyOn(globalThis, 'fetch');
     const user = userEvent.setup({ delay: null });

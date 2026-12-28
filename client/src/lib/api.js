@@ -9,6 +9,15 @@ export class ApiError extends Error {
 }
 
 const TRANSIENT_GATEWAY_STATUSES = new Set([502, 503, 504]);
+const SLOW_REQUEST_DELAY_MS = 4500;
+let activeWakingCount = 0;
+
+function emitServerStatus(detail) {
+  if (typeof window === 'undefined' || typeof window.dispatchEvent !== 'function') {
+    return;
+  }
+  window.dispatchEvent(new CustomEvent('findit:server-status', { detail }));
+}
 
 function wait(ms, signal) {
   return new Promise((resolve, reject) => {
@@ -48,31 +57,72 @@ export async function apiRequest(
     }
   }
 
+  const isGet = method.toUpperCase() === 'GET';
   const maxRetries =
     typeof retries === 'number'
       ? retries
-      : method.toUpperCase() === 'GET'
+      : isGet
         ? 2
         : 0;
 
   let response;
-  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
-    response = await fetch(`${base}${path}`, {
-      method,
-      headers,
-      body: payload,
-      credentials: 'include',
-      signal,
-    });
+  let emittedWaking = false;
+  let delayTimer = null;
 
-    if (
-      !TRANSIENT_GATEWAY_STATUSES.has(response.status) ||
-      attempt === maxRetries
-    ) {
-      break;
+  function markWaking(detail) {
+    if (!emittedWaking) {
+      emittedWaking = true;
+      activeWakingCount += 1;
+    }
+    emitServerStatus({ waking: true, ...detail });
+  }
+
+  try {
+    if (typeof window !== 'undefined') {
+      delayTimer = setTimeout(() => {
+        delayTimer = null;
+        if (signal?.aborted) return;
+        markWaking({ delayed: true });
+      }, SLOW_REQUEST_DELAY_MS);
     }
 
-    await wait(retryDelayMs * (attempt + 1), signal);
+    for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+      response = await fetch(`${base}${path}`, {
+        method,
+        headers,
+        body: payload,
+        credentials: 'include',
+        signal,
+      });
+
+      if (
+        !TRANSIENT_GATEWAY_STATUSES.has(response.status) ||
+        attempt === maxRetries
+      ) {
+        break;
+      }
+
+      if (isGet) {
+        if (delayTimer !== null) {
+          clearTimeout(delayTimer);
+          delayTimer = null;
+        }
+        markWaking({ attempt: attempt + 1, maxRetries });
+      }
+
+      await wait(retryDelayMs * (attempt + 1), signal);
+    }
+  } finally {
+    if (delayTimer !== null) {
+      clearTimeout(delayTimer);
+      delayTimer = null;
+    }
+    if (emittedWaking) {
+      activeWakingCount = Math.max(0, activeWakingCount - 1);
+      if (activeWakingCount === 0) {
+        emitServerStatus({ waking: false });
+      }
+    }
   }
 
   let data = null;
@@ -88,7 +138,9 @@ export async function apiRequest(
   if (!response.ok) {
     const fallbackMessage = TRANSIENT_GATEWAY_STATUSES.has(response.status)
       ? 'The server is waking up or temporarily unavailable. Please wait a few seconds and try again.'
-      : `Request failed with status ${response.status}`;
+      : response.status >= 500
+        ? "We couldn't complete that request right now. Please try again in a moment."
+        : `Request failed with status ${response.status}`;
     const message = data?.error || fallbackMessage;
     throw new ApiError(response.status, message, data?.code ?? null, data?.details ?? null);
   }

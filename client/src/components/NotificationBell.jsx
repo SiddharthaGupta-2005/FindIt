@@ -4,6 +4,18 @@ import { Bell, CheckCheck } from 'lucide-react';
 import { useNotifications } from '../hooks/useNotifications.js';
 import { formatShortDate } from '../lib/constants.js';
 
+function formatNotificationTime(isoString) {
+  if (!isoString) return '';
+  const date = new Date(isoString);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffMs = Date.now() - date.getTime();
+  if (diffMs >= 0 && diffMs < 60 * 1000) return 'just now';
+  if (diffMs >= 0 && diffMs < 60 * 60 * 1000) return `${Math.floor(diffMs / 60000)}m ago`;
+  if (diffMs >= 0 && diffMs < 24 * 60 * 60 * 1000) return `${Math.floor(diffMs / 3600000)}h ago`;
+  if (diffMs >= 0 && diffMs < 7 * 24 * 60 * 60 * 1000) return `${Math.floor(diffMs / 86400000)}d ago`;
+  return formatShortDate(isoString);
+}
+
 export function NotificationBell({
   user,
   notifications: externalNotifications,
@@ -66,7 +78,7 @@ export function NotificationBell({
         onClick={() => setOpen((prev) => !prev)}
         aria-label={`Notifications${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`}
         aria-expanded={open}
-        className="w-9 h-9 rounded-xl border border-neutral-200 flex items-center justify-center relative bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors shrink-0"
+        className="w-11 h-11 sm:w-9 sm:h-9 rounded-xl border border-neutral-200 flex items-center justify-center relative bg-white text-neutral-700 hover:text-neutral-900 hover:bg-neutral-50 transition-colors shrink-0"
       >
         <Bell className="w-4 h-4" aria-hidden="true" />
         {unreadCount > 0 && (
@@ -81,7 +93,8 @@ export function NotificationBell({
 
       {open && (
         <div
-          role="menu"
+          role="region"
+          aria-label="Notifications"
           className="absolute right-0 mt-2 w-80 max-w-[90vw] bg-white border border-neutral-200 rounded-2xl shadow-xl overflow-hidden z-50"
         >
           <div className="px-4 py-3 border-b border-neutral-200 flex items-center justify-between gap-2">
@@ -130,7 +143,7 @@ export function NotificationBell({
                           {n.body}
                         </p>
                         <p className="font-mono-tabular text-[0.7rem] text-neutral-500 mt-1">
-                          {formatShortDate(n.createdAt)}
+                          {formatNotificationTime(n.createdAt)}
                         </p>
                       </div>
                     </div>

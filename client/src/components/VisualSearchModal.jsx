@@ -1,14 +1,16 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, Camera, Loader2, Package, X } from 'lucide-react';
+import { AlertCircle, Camera, Loader2, RotateCcw, X } from 'lucide-react';
 import { itemsApi } from '../lib/api.js';
 import { compressAndStripExif } from '../lib/compressImage.js';
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, MAX_RAW_IMAGE_BYTES } from '../lib/constants.js';
 import { ItemIllustration } from './ItemIllustration.jsx';
+import { Modal } from './Modal.jsx';
 import { StatusBadge } from './StatusBadge.jsx';
 
 export function VisualSearchModal({ onClose }) {
   const inputRef = useRef(null);
+  const abortControllerRef = useRef(null);
   const [results, setResults] = useState([]);
   const [searching, setSearching] = useState(false);
   const [error, setError] = useState('');
@@ -17,12 +19,10 @@ export function VisualSearchModal({ onClose }) {
   const [isDragging, setIsDragging] = useState(false);
 
   useEffect(() => {
-    function onKeyDown(e) {
-      if (e.key === 'Escape') onClose?.();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -30,21 +30,48 @@ export function VisualSearchModal({ onClose }) {
     };
   }, [previewUrl]);
 
+  function handleClose() {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    onClose?.();
+  }
+
+  function handleReset() {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setResults([]);
+    setSearched(false);
+    setError('');
+    setSearching(false);
+    setPreviewUrl('');
+    if (inputRef.current) inputRef.current.value = '';
+  }
+
   async function processFile(file) {
     if (!file) return;
 
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+
+    setResults([]);
+    setSearched(false);
+    setError('');
+    setPreviewUrl('');
+
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
       setError('Only JPEG, PNG, and WebP images are supported.');
+      if (inputRef.current) inputRef.current.value = '';
       return;
     }
     if (file.size > MAX_RAW_IMAGE_BYTES) {
       setError('Please pick an image smaller than 15 MB.');
+      if (inputRef.current) inputRef.current.value = '';
       return;
     }
 
-    setError('');
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setSearching(true);
-    setSearched(false);
 
     try {
       const compressed = await compressAndStripExif(file, {
@@ -52,23 +79,40 @@ export function VisualSearchModal({ onClose }) {
         quality: 0.82,
       });
 
+      if (controller.signal.aborted || abortControllerRef.current !== controller) {
+        return;
+      }
+
       if (compressed.compressedBytes > MAX_IMAGE_BYTES) {
+        setResults([]);
         setError('Compressed image still exceeds 4 MB.');
         return;
       }
 
-      if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl(URL.createObjectURL(compressed.file));
 
       const formData = new FormData();
       formData.append('image', compressed.file);
-      const data = await itemsApi.visualSearch(formData);
+      const data = await itemsApi.visualSearch(formData, controller.signal);
+
+      if (controller.signal.aborted || abortControllerRef.current !== controller) {
+        return;
+      }
+
       setResults(data?.items || []);
       setSearched(true);
     } catch (err) {
+      if (err?.name === 'AbortError' || controller.signal.aborted) {
+        return;
+      }
+      setResults([]);
+      setSearched(false);
       setError(err?.message || 'Visual search failed. Please try again.');
     } finally {
-      setSearching(false);
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setSearching(false);
+      }
       if (inputRef.current) inputRef.current.value = '';
     }
   }
@@ -85,15 +129,7 @@ export function VisualSearchModal({ onClose }) {
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="visual-search-title"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose?.();
-      }}
-      className="fixed inset-0 !mt-0 z-50 bg-black/60 backdrop-blur-[2px] flex items-center justify-center p-4"
-    >
+    <Modal onClose={handleClose} ariaLabelledBy="visual-search-title" overlayClassName="p-4">
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden">
         <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
@@ -116,7 +152,7 @@ export function VisualSearchModal({ onClose }) {
             </kbd>
             <button
               type="button"
-              onClick={onClose}
+              onClick={handleClose}
               aria-label="Close visual search"
               className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
             >
@@ -132,7 +168,11 @@ export function VisualSearchModal({ onClose }) {
               e.preventDefault();
               if (!searching) setIsDragging(true);
             }}
-            onDragLeave={() => setIsDragging(false)}
+            onDragLeave={(e) => {
+              if (!e.currentTarget.contains(e.relatedTarget)) {
+                setIsDragging(false);
+              }
+            }}
             onDrop={handleDrop}
             className={`flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-dashed px-4 py-8 cursor-pointer transition-colors ${
               isDragging
@@ -157,7 +197,7 @@ export function VisualSearchModal({ onClose }) {
                 : 'Drop or upload a photo to match open items'}
             </span>
             <span className="font-mono-tabular text-[11px] text-neutral-500 text-center">
-              JPEG, PNG, or WebP · Processed in memory only — never stored.
+              JPEG, PNG, or WebP · Used only to search — never saved.
             </span>
           </label>
           <input
@@ -169,6 +209,19 @@ export function VisualSearchModal({ onClose }) {
             disabled={searching}
             className="sr-only"
           />
+
+          {!searching && (previewUrl || results.length > 0 || searched) && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={handleReset}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors"
+              >
+                <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                Try another photo
+              </button>
+            </div>
+          )}
 
           {error && (
             <div
@@ -202,7 +255,7 @@ export function VisualSearchModal({ onClose }) {
                 <li key={item.id}>
                   <Link
                     to={`/items/${item.id}`}
-                    onClick={onClose}
+                    onClick={handleClose}
                     className="flex items-center gap-3 p-3.5 hover:bg-neutral-50 transition-colors"
                   >
                     <div className="w-14 h-14 shrink-0 rounded-xl bg-neutral-100 border border-neutral-200 overflow-hidden flex items-center justify-center">
@@ -237,6 +290,6 @@ export function VisualSearchModal({ onClose }) {
           )}
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   CheckCircle2,
   Clock,
+  EyeOff,
   Flag,
   ImagePlus,
   Loader2,
@@ -35,8 +36,10 @@ import { ContactRevealCard } from '../components/ContactRevealCard.jsx';
 import { HandoffPanel } from '../components/HandoffPanel.jsx';
 import { ItemIllustration } from '../components/ItemIllustration.jsx';
 import { MatchCard } from '../components/MatchCard.jsx';
+import { Modal } from '../components/Modal.jsx';
 import { OwnerClaimsPanel } from '../components/OwnerClaimsPanel.jsx';
 import { PosterModal } from '../components/PosterModal.jsx';
+import { RedactionCanvas } from '../components/RedactionCanvas.jsx';
 
 const EVENT_LABELS = {
   POSTED: 'Report posted',
@@ -82,12 +85,16 @@ export function ItemDetailPage() {
   const [showPoster, setShowPoster] = useState(false);
   const [showEdit, setShowEdit] = useState(false);
   const [editForm, setEditForm] = useState({});
+  const [editErrors, setEditErrors] = useState({});
+  const [editSubmitError, setEditSubmitError] = useState('');
   const [editImageFile, setEditImageFile] = useState(null);
   const [editImagePreview, setEditImagePreview] = useState('');
   const [editRemoveImage, setEditRemoveImage] = useState(false);
   const [editImageError, setEditImageError] = useState('');
   const [editCompressing, setEditCompressing] = useState(false);
   const [editIsDragging, setEditIsDragging] = useState(false);
+  const [editRedacted, setEditRedacted] = useState(false);
+  const [showEditRedaction, setShowEditRedaction] = useState(false);
   const editFileInputRef = useRef(null);
   const [showReport, setShowReport] = useState(false);
   const [reportReason, setReportReason] = useState('spam');
@@ -135,7 +142,7 @@ export function ItemDetailPage() {
     return () => window.clearInterval(timer);
   }, [item, loadItem]);
 
-  // Custody timeline
+  // Item activity history
   useEffect(() => {
     if (!item?.id) return undefined;
     const controller = new AbortController();
@@ -256,6 +263,8 @@ export function ItemDetailPage() {
     setEditRemoveImage(false);
     setEditImageError('');
     setEditIsDragging(false);
+    setEditRedacted(false);
+    setShowEditRedaction(false);
     if (editFileInputRef.current) {
       editFileInputRef.current.value = '';
     }
@@ -263,11 +272,15 @@ export function ItemDetailPage() {
 
   function closeEditModal() {
     resetEditImageState();
+    setEditErrors({});
+    setEditSubmitError('');
     setShowEdit(false);
   }
 
   function openEditModal() {
     resetEditImageState();
+    setEditErrors({});
+    setEditSubmitError('');
     setEditForm({
       title: item.title || '',
       description: item.description || '',
@@ -276,6 +289,48 @@ export function ItemDetailPage() {
       verificationQuestion: item.verificationQuestion || '',
     });
     setShowEdit(true);
+  }
+
+  function validateEditForm() {
+    const errors = {};
+    const trimmedTitle = (editForm.title || '').trim();
+    const trimmedLocation = (editForm.location || '').trim();
+    const trimmedDescription = (editForm.description || '').trim();
+    const trimmedQuestion = (editForm.verificationQuestion || '').trim();
+
+    if (trimmedTitle.length < 3 || trimmedTitle.length > 120) {
+      errors.title = 'Title must be between 3 and 120 characters.';
+    }
+    if (trimmedLocation.length < 2 || trimmedLocation.length > 160) {
+      errors.location = 'Location must be between 2 and 160 characters.';
+    }
+    if (trimmedDescription.length < 5 || trimmedDescription.length > 1000) {
+      errors.description = 'Description must be between 5 and 1000 characters.';
+    }
+    if (
+      item.type === 'found' &&
+      trimmedQuestion.length > 0 &&
+      (trimmedQuestion.length < 5 || trimmedQuestion.length > 200)
+    ) {
+      errors.verificationQuestion =
+        'Verification question must be between 5 and 200 characters.';
+    }
+
+    setEditErrors(errors);
+    return Object.keys(errors).length === 0;
+  }
+
+  function updateEditField(field, value) {
+    setEditForm((prev) => ({ ...prev, [field]: value }));
+    setEditErrors((prev) => {
+      if (!prev[field]) return prev;
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+    if (editSubmitError) {
+      setEditSubmitError('');
+    }
   }
 
   async function processEditFile(rawFile) {
@@ -310,36 +365,62 @@ export function ItemDetailPage() {
       setEditImageFile(result.file);
       setEditImagePreview(URL.createObjectURL(result.file));
       setEditRemoveImage(false);
+      setEditRedacted(false);
     } finally {
       setEditCompressing(false);
     }
   }
 
+  function handleApplyEditRedaction(redactedFile) {
+    if (!redactedFile) return;
+    if (redactedFile.size > MAX_IMAGE_BYTES) {
+      setEditImageError('Redacted image is over 4 MB. Please use a smaller photo.');
+      return;
+    }
+    if (editImagePreview) {
+      URL.revokeObjectURL(editImagePreview);
+    }
+    setEditImageFile(redactedFile);
+    setEditImagePreview(URL.createObjectURL(redactedFile));
+    setEditRemoveImage(false);
+    setEditRedacted(true);
+    setEditImageError('');
+  }
+
   async function handleSaveEdit(event) {
     event.preventDefault();
+    setEditSubmitError('');
+    if (!validateEditForm()) {
+      return;
+    }
     setBusyAction('edit');
     try {
       let data;
+      const trimmedTitle = (editForm.title || '').trim();
+      const trimmedDescription = (editForm.description || '').trim();
+      const trimmedLocation = (editForm.location || '').trim();
+      const trimmedQuestion = (editForm.verificationQuestion || '').trim();
+
       if (editImageFile) {
         const formData = new FormData();
-        formData.append('title', editForm.title.trim());
-        formData.append('description', editForm.description.trim());
+        formData.append('title', trimmedTitle);
+        formData.append('description', trimmedDescription);
         formData.append('category', editForm.category);
-        formData.append('location', editForm.location.trim());
-        if (item.type === 'found' && editForm.verificationQuestion.trim()) {
-          formData.append('verificationQuestion', editForm.verificationQuestion.trim());
+        formData.append('location', trimmedLocation);
+        if (item.type === 'found' && trimmedQuestion) {
+          formData.append('verificationQuestion', trimmedQuestion);
         }
         formData.append('image', editImageFile);
         data = await itemsApi.update(item.id, formData, true);
       } else {
         const payload = {
-          title: editForm.title.trim(),
-          description: editForm.description.trim(),
+          title: trimmedTitle,
+          description: trimmedDescription,
           category: editForm.category,
-          location: editForm.location.trim(),
+          location: trimmedLocation,
           ...(editRemoveImage ? { removeImage: true } : {}),
-          ...(item.type === 'found' && editForm.verificationQuestion.trim()
-            ? { verificationQuestion: editForm.verificationQuestion.trim() }
+          ...(item.type === 'found' && trimmedQuestion
+            ? { verificationQuestion: trimmedQuestion }
             : {}),
         };
         data = await itemsApi.update(item.id, payload);
@@ -349,7 +430,51 @@ export function ItemDetailPage() {
       setRefreshKey((prev) => prev + 1);
       toast.success('Post updated. Re-running AI matching.');
     } catch (err) {
-      toast.error(err?.message || 'Unable to update post.');
+      if (err?.status === 502 || err?.status === 503 || err?.status === 504) {
+        setEditSubmitError(
+          'The server is waking up or temporarily unavailable. Please wait a few seconds and try again.'
+        );
+        return;
+      }
+
+      const fieldErrors = err?.details?.fieldErrors;
+      const formErrors = err?.details?.formErrors;
+      if (fieldErrors && typeof fieldErrors === 'object') {
+        const mapped = {};
+        let imageErr = '';
+        for (const [key, messages] of Object.entries(fieldErrors)) {
+          const firstMsg =
+            Array.isArray(messages) && messages[0]
+              ? String(messages[0])
+              : typeof messages === 'string' && messages.trim()
+                ? messages.trim()
+                : '';
+          if (!firstMsg) continue;
+          if (key === 'image') {
+            imageErr = firstMsg;
+          } else {
+            mapped[key] = firstMsg;
+          }
+        }
+        if (imageErr) {
+          setEditImageError(imageErr);
+        }
+        if (Object.keys(mapped).length > 0 || imageErr) {
+          setEditErrors(mapped);
+          const topMsg =
+            Array.isArray(formErrors) && formErrors[0]
+              ? String(formErrors[0])
+              : err?.message && err.message !== 'Validation failed'
+                ? err.message
+                : 'Please fix the highlighted fields below and try again.';
+          setEditSubmitError(topMsg);
+          return;
+        }
+      }
+
+      const formMsg =
+        Array.isArray(formErrors) && formErrors[0] ? String(formErrors[0]) : '';
+      setEditSubmitError(formMsg || err?.message || 'Unable to update post.');
     } finally {
       setBusyAction('');
     }
@@ -432,7 +557,7 @@ export function ItemDetailPage() {
     return (
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-16">
         <div className="bg-white border border-neutral-200 rounded-2xl p-8">
-          <div className="flex items-start gap-2.5 text-rose-600 dark:text-rose-400">
+          <div className="flex items-start gap-2.5 text-rose-700 dark:text-rose-400">
             <AlertCircle className="w-5 h-5 mt-0.5 shrink-0" aria-hidden="true" />
             <div>
               <h1 className="text-xl font-bold text-neutral-900">
@@ -458,6 +583,10 @@ export function ItemDetailPage() {
   const aiProcessing =
     item.embeddingStatus === 'pending' || item.embeddingStatus === 'processing';
   const aiReady = item.embeddingStatus === 'ready';
+  const aiFailed = item.embeddingStatus === 'failed';
+  const activeEditImageUrl = editImagePreview || (!editRemoveImage ? item.imageUrl : '');
+  const isEditSensitiveCategory =
+    editForm.category === 'id_card' || editForm.category === 'wallet';
   const locationDisplay = item.zoneId
     ? `${getZoneLabel(item.zoneId)} · ${item.location}`
     : item.location;
@@ -487,7 +616,7 @@ export function ItemDetailPage() {
             <button
               type="button"
               onClick={() => setShowReport(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-neutral-700 hover:bg-rose-50 hover:text-rose-600 hover:border-rose-300 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs sm:text-sm font-semibold text-neutral-700 hover:bg-rose-50 hover:text-rose-700 hover:border-rose-300 transition-colors"
             >
               <Flag className="w-3.5 h-3.5" aria-hidden="true" />
               Report
@@ -515,8 +644,8 @@ export function ItemDetailPage() {
             <span
               className={`rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-[0.04em] ${
                 item.type === 'found'
-                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
-                  : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25'
+                  : 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25'
               }`}
             >
               {item.type}
@@ -536,6 +665,14 @@ export function ItemDetailPage() {
               <span className="inline-flex items-center gap-1.5 rounded-md bg-accent-subtle text-accent px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold">
                 <Sparkles className="w-3 h-3 shrink-0" aria-hidden="true" />
                 Ready for matching
+              </span>
+            ) : aiFailed ? (
+              <span
+                role="status"
+                className="inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 text-amber-800 dark:text-amber-300 px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold"
+              >
+                <AlertCircle className="w-3 h-3 shrink-0" aria-hidden="true" />
+                Matching delayed — try saving again
               </span>
             ) : null}
           </div>
@@ -560,7 +697,7 @@ export function ItemDetailPage() {
             <div>
               <dt className="text-neutral-500 font-medium">Reported By</dt>
               <dd className="mt-1 text-neutral-900 font-medium">
-                {item.user?.name || 'Campus member'}{' '}
+                {item.user?.name || 'Community member'}{' '}
                 <span className="text-neutral-500 font-mono-tabular font-normal">
                   · {formatShortDate(item.createdAt)}
                 </span>
@@ -605,7 +742,7 @@ export function ItemDetailPage() {
                     type="button"
                     disabled={busyAction !== ''}
                     onClick={() => setConfirmDelete(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-500/40 bg-white px-3.5 py-2 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 disabled:opacity-60 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-300 dark:border-rose-500/40 bg-white px-3.5 py-2 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 disabled:opacity-60 transition-colors"
                   >
                     <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
                     Delete post
@@ -667,7 +804,7 @@ export function ItemDetailPage() {
             />
           ) : (
             <p className="text-sm text-neutral-600">
-              When another student finds this item, their report will appear in your AI matches below.
+              When someone else finds this item, their report will appear in your AI matches below.
             </p>
           )
         ) : item.type === 'found' && user && myClaim?.status === 'approved' ? (
@@ -699,10 +836,10 @@ export function ItemDetailPage() {
             ) : myClaim?.status === 'needs_info' ? (
               <div className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-5 space-y-4">
                 <div className="flex items-start gap-2.5">
-                  <MessageSquare className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
+                  <MessageSquare className="w-5 h-5 text-amber-700 dark:text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
                   <div className="space-y-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                      <span className="rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
                         Needs info
                       </span>
                       <h3 className="text-sm sm:text-base font-bold text-neutral-900">
@@ -723,7 +860,7 @@ export function ItemDetailPage() {
                     value={replyText}
                     onChange={(e) => setReplyText(e.target.value)}
                     placeholder="Write your clarification answer..."
-                    className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                    className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                   />
                   <button
                     type="submit"
@@ -737,7 +874,7 @@ export function ItemDetailPage() {
             ) : myClaim?.status === 'pending' ? (
               <div className="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-5 space-y-3">
                 <div className="flex items-start gap-2.5">
-                  <Clock className="w-5 h-5 text-amber-600 dark:text-amber-400 mt-0.5 shrink-0" aria-hidden="true" />
+                  <Clock className="w-5 h-5 text-amber-700 dark:text-amber-300 mt-0.5 shrink-0" aria-hidden="true" />
                   <div>
                     <h3 className="text-base font-bold text-neutral-900">
                       Claim Pending Review
@@ -772,7 +909,7 @@ export function ItemDetailPage() {
                     role="status"
                     className="flex items-start gap-2.5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs sm:text-sm text-neutral-800"
                   >
-                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden="true" />
+                    <AlertCircle className="w-4 h-4 mt-0.5 shrink-0 text-amber-700 dark:text-amber-300" aria-hidden="true" />
                     <span>
                       Your previous claim attempt was rejected. You may submit another
                       verification answer if you have additional details.
@@ -866,12 +1003,12 @@ export function ItemDetailPage() {
 
       {timeline.length > 0 && (
         <section
-          aria-label="Chain of custody timeline"
+          aria-label="Item activity history"
           className="bg-white border border-neutral-200 rounded-2xl p-5 sm:p-6 space-y-5"
         >
           <div className="flex items-center justify-between gap-2 pb-4 border-b border-neutral-200">
             <h2 className="text-lg font-bold tracking-tight text-neutral-900">
-              Chain-of-custody timeline
+              Item activity history
             </h2>
             <span className="rounded-md border border-neutral-200 bg-neutral-100 px-2.5 py-0.5 font-mono-tabular text-xs font-semibold text-neutral-700">
               {timeline.length} {timeline.length === 1 ? 'event' : 'events'}
@@ -907,15 +1044,15 @@ export function ItemDetailPage() {
 
       {showPoster && <PosterModal item={item} onClose={() => setShowPoster(false)} />}
 
-      {showEdit && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="edit-item-title"
-          className="fixed inset-0 z-50 !mt-0 bg-black/60 flex items-center justify-center p-4"
+      {showEdit && !showEditRedaction && (
+        <Modal
+          onClose={closeEditModal}
+          ariaLabelledBy="edit-item-title"
+          closeDisabled={busyAction === 'edit' || editCompressing}
         >
           <form
             onSubmit={handleSaveEdit}
+            noValidate
             className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-lg w-full max-h-[90vh] flex flex-col overflow-hidden"
           >
             <div className="px-5 py-4 border-b border-neutral-200 flex items-center justify-between shrink-0">
@@ -932,6 +1069,15 @@ export function ItemDetailPage() {
               </button>
             </div>
             <div className="p-5 sm:p-6 space-y-3 overflow-y-auto flex-1">
+              {editSubmitError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs sm:text-sm text-rose-800"
+                >
+                  <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+                  <span>{editSubmitError}</span>
+                </div>
+              )}
               <div
                 onDragOver={(e) => {
                   e.preventDefault();
@@ -953,12 +1099,27 @@ export function ItemDetailPage() {
                     : 'border-neutral-200 bg-neutral-50'
                 }`}
               >
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <label htmlFor="edit-item-image" className="text-xs font-semibold text-neutral-700">
                     Photo (optional)
                   </label>
-                  <div className="flex items-center gap-1.5">
-                    {(editImagePreview || (!editRemoveImage && item.imageUrl)) && (
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {activeEditImageUrl && (
+                      <button
+                        type="button"
+                        disabled={busyAction === 'edit' || editCompressing}
+                        onClick={() => setShowEditRedaction(true)}
+                        className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-semibold disabled:opacity-60 transition-colors ${
+                          isEditSensitiveCategory
+                            ? 'bg-amber-700 hover:bg-amber-800 text-white'
+                            : 'border border-neutral-200 bg-white text-neutral-700 hover:bg-neutral-100'
+                        }`}
+                      >
+                        <EyeOff className="w-3 h-3" aria-hidden="true" />
+                        Blur sensitive info
+                      </button>
+                    )}
+                    {activeEditImageUrl && (
                       <button
                         type="button"
                         disabled={busyAction === 'edit' || editCompressing}
@@ -967,6 +1128,7 @@ export function ItemDetailPage() {
                             URL.revokeObjectURL(editImagePreview);
                             setEditImagePreview('');
                             setEditImageFile(null);
+                            setEditRedacted(false);
                             if (editFileInputRef.current) editFileInputRef.current.value = '';
                           } else {
                             setEditRemoveImage(true);
@@ -992,7 +1154,7 @@ export function ItemDetailPage() {
                       )}
                       {editCompressing
                         ? 'Processing...'
-                        : editImagePreview || (!editRemoveImage && item.imageUrl)
+                        : activeEditImageUrl
                           ? 'Change photo'
                           : 'Upload photo'}
                     </button>
@@ -1022,7 +1184,8 @@ export function ItemDetailPage() {
                           <p className="font-semibold text-neutral-900 truncate">
                             {editImageFile.name}
                           </p>
-                          <p className="font-mono-tabular text-[11px] text-emerald-600 dark:text-emerald-400 mt-0.5">
+                          <p className="font-mono-tabular text-[11px] text-emerald-700 dark:text-emerald-300 mt-0.5">
+                            {editRedacted ? 'Redacted · ' : ''}
                             {formatBytes(editImageFile.size)} · location data removed
                           </p>
                         </>
@@ -1048,8 +1211,14 @@ export function ItemDetailPage() {
                   </label>
                 )}
 
+                {isEditSensitiveCategory && (
+                  <p className="text-xs text-amber-800 dark:text-amber-300">
+                    Recommended: blur ID numbers, phone numbers, or personal details before saving.
+                  </p>
+                )}
+
                 {editImageError && (
-                  <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                  <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
                     {editImageError}
                   </p>
                 )}
@@ -1062,12 +1231,17 @@ export function ItemDetailPage() {
                 <input
                   id="edit-title"
                   type="text"
-                  required
                   value={editForm.title}
-                  onChange={(e) => setEditForm((p) => ({ ...p, title: e.target.value }))}
+                  onChange={(e) => updateEditField('title', e.target.value)}
                   placeholder="Title"
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  aria-invalid={Boolean(editErrors.title)}
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                 />
+                {editErrors.title && (
+                  <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
+                    {editErrors.title}
+                  </p>
+                )}
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
@@ -1077,8 +1251,9 @@ export function ItemDetailPage() {
                   <select
                     id="edit-category"
                     value={editForm.category}
-                    onChange={(e) => setEditForm((p) => ({ ...p, category: e.target.value }))}
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                    onChange={(e) => updateEditField('category', e.target.value)}
+                    aria-invalid={Boolean(editErrors.category)}
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                   >
                     {CATEGORIES.map((c) => (
                       <option key={c.value} value={c.value}>
@@ -1086,6 +1261,11 @@ export function ItemDetailPage() {
                       </option>
                     ))}
                   </select>
+                  {editErrors.category && (
+                    <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
+                      {editErrors.category}
+                    </p>
+                  )}
                 </div>
                 <div>
                   <label htmlFor="edit-location" className="block text-xs font-semibold text-neutral-700 mb-1">
@@ -1094,12 +1274,17 @@ export function ItemDetailPage() {
                   <input
                     id="edit-location"
                     type="text"
-                    required
                     value={editForm.location}
-                    onChange={(e) => setEditForm((p) => ({ ...p, location: e.target.value }))}
+                    onChange={(e) => updateEditField('location', e.target.value)}
                     placeholder="Location"
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                    aria-invalid={Boolean(editErrors.location)}
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                   />
+                  {editErrors.location && (
+                    <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
+                      {editErrors.location}
+                    </p>
+                  )}
                 </div>
               </div>
               <div>
@@ -1109,12 +1294,17 @@ export function ItemDetailPage() {
                 <textarea
                   id="edit-description"
                   rows={3}
-                  required
                   value={editForm.description}
-                  onChange={(e) => setEditForm((p) => ({ ...p, description: e.target.value }))}
+                  onChange={(e) => updateEditField('description', e.target.value)}
                   placeholder="Description"
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  aria-invalid={Boolean(editErrors.description)}
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                 />
+                {editErrors.description && (
+                  <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
+                    {editErrors.description}
+                  </p>
+                )}
               </div>
               {item.type === 'found' && (
                 <div>
@@ -1125,12 +1315,16 @@ export function ItemDetailPage() {
                     id="edit-question"
                     type="text"
                     value={editForm.verificationQuestion}
-                    onChange={(e) =>
-                      setEditForm((p) => ({ ...p, verificationQuestion: e.target.value }))
-                    }
+                    onChange={(e) => updateEditField('verificationQuestion', e.target.value)}
                     placeholder="Verification question"
-                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                    aria-invalid={Boolean(editErrors.verificationQuestion)}
+                    className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                   />
+                  {editErrors.verificationQuestion && (
+                    <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
+                      {editErrors.verificationQuestion}
+                    </p>
+                  )}
                 </div>
               )}
             </div>
@@ -1151,15 +1345,23 @@ export function ItemDetailPage() {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
+      )}
+
+      {showEdit && showEditRedaction && activeEditImageUrl && (
+        <RedactionCanvas
+          imageUrl={activeEditImageUrl}
+          fileName={editImageFile?.name || 'item-photo.webp'}
+          onApply={handleApplyEditRedaction}
+          onClose={() => setShowEditRedaction(false)}
+        />
       )}
 
       {showReport && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="report-item-title"
-          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+        <Modal
+          onClose={() => setShowReport(false)}
+          ariaLabelledBy="report-item-title"
+          closeDisabled={busyAction === 'report'}
         >
           <form
             onSubmit={handleReportSubmit}
@@ -1188,7 +1390,7 @@ export function ItemDetailPage() {
                   aria-label="Report reason"
                   value={reportReason}
                   onChange={(e) => setReportReason(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                 >
                   {REPORT_REASONS.map((r) => (
                     <option key={r.value} value={r.value}>
@@ -1207,7 +1409,7 @@ export function ItemDetailPage() {
                   value={reportNotes}
                   onChange={(e) => setReportNotes(e.target.value)}
                   placeholder="Optional details for moderators..."
-                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                  className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                 />
               </div>
             </div>
@@ -1228,7 +1430,7 @@ export function ItemDetailPage() {
               </button>
             </div>
           </form>
-        </div>
+        </Modal>
       )}
     </main>
   );

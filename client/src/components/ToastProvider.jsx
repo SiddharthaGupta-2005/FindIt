@@ -24,22 +24,44 @@ const TONE_ICON_COLORS = {
 export function ToastProvider({ children }) {
   const [toasts, setToasts] = useState([]);
   const idCounter = useRef(0);
+  const timersRef = useRef(new Map());
 
-  const dismiss = useCallback((id) => {
-    setToasts((prev) => prev.filter((item) => item.id !== id));
+  const clearTimer = useCallback((id) => {
+    const timer = timersRef.current.get(id);
+    if (timer) {
+      window.clearTimeout(timer);
+      timersRef.current.delete(id);
+    }
   }, []);
+
+  const dismiss = useCallback(
+    (id) => {
+      clearTimer(id);
+      setToasts((prev) => prev.filter((item) => item.id !== id));
+    },
+    [clearTimer]
+  );
+
+  const scheduleDismiss = useCallback(
+    (id, duration) => {
+      clearTimer(id);
+      if (duration > 0) {
+        const timer = window.setTimeout(() => dismiss(id), duration);
+        timersRef.current.set(id, timer);
+      }
+    },
+    [clearTimer, dismiss]
+  );
 
   const push = useCallback(
     (type, message, duration = 4000) => {
       idCounter.current += 1;
       const id = idCounter.current;
-      setToasts((prev) => [...prev, { id, type, message }]);
-      if (duration > 0) {
-        window.setTimeout(() => dismiss(id), duration);
-      }
+      setToasts((prev) => [...prev, { id, type, message, duration }]);
+      scheduleDismiss(id, duration);
       return id;
     },
-    [dismiss]
+    [scheduleDismiss]
   );
 
   const api = useMemo(
@@ -56,16 +78,21 @@ export function ToastProvider({ children }) {
     <ToastContext.Provider value={api}>
       {children}
       <div
-        aria-live="polite"
-        aria-atomic="false"
-        className="fixed bottom-4 right-4 z-50 flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm pointer-events-none"
+        className="fixed top-20 right-4 z-50 flex flex-col gap-2 w-[calc(100%-2rem)] max-w-sm pointer-events-none"
       >
         {toasts.map((toast) => {
           const Icon = TONE_ICONS[toast.type] || Info;
+          const isError = toast.type === 'error';
           return (
             <div
               key={toast.id}
-              role="status"
+              role={isError ? 'alert' : 'status'}
+              aria-live={isError ? 'assertive' : 'polite'}
+              aria-atomic="true"
+              onMouseEnter={() => clearTimer(toast.id)}
+              onFocus={() => clearTimer(toast.id)}
+              onMouseLeave={() => scheduleDismiss(toast.id, Math.min(toast.duration || 4000, 3000))}
+              onBlur={() => scheduleDismiss(toast.id, Math.min(toast.duration || 4000, 3000))}
               className={`pointer-events-auto flex items-start gap-3 rounded-xl shadow-md border px-4 py-3 text-[0.8125rem] ${TONE_STYLES[toast.type] || TONE_STYLES.info}`}
             >
               <Icon
@@ -77,7 +104,7 @@ export function ToastProvider({ children }) {
                 type="button"
                 onClick={() => dismiss(toast.id)}
                 aria-label="Dismiss notification"
-                className="text-neutral-500 hover:text-neutral-900 rounded-md p-0.5 shrink-0 transition-colors"
+                className="text-neutral-500 hover:text-neutral-900 rounded-md p-2 -m-1.5 shrink-0 transition-colors"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>

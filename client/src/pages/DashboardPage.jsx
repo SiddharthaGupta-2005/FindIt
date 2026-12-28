@@ -223,7 +223,7 @@ export function DashboardPage() {
                 to="/"
                 className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 transition-colors"
               >
-                Browse campus feed
+                Browse lost & found
                 <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </Link>
             </div>
@@ -251,7 +251,7 @@ export function DashboardPage() {
               You have not posted any items
             </h2>
             <p className="mt-1.5 text-sm text-neutral-600 max-w-md mx-auto">
-              Create a lost or found report to start matching with campus posts.
+              Create a lost or found report to start matching with other posts.
             </p>
             <div className="mt-5">
               <Link
@@ -287,14 +287,43 @@ export function DashboardPage() {
                     <div className="flex items-center gap-1.5 flex-wrap">
                       <StatusBadge value={post.type} />
                       <StatusBadge value={post.status} />
+                      {post.quarantined && (
+                        <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25 whitespace-nowrap">
+                          HIDDEN
+                        </span>
+                      )}
+                      {(post.embeddingStatus === 'pending' ||
+                        post.embeddingStatus === 'processing') && (
+                        <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25 whitespace-nowrap">
+                          Preparing matching
+                        </span>
+                      )}
+                      {post.embeddingStatus === 'failed' && (
+                        <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25 whitespace-nowrap">
+                          Matching delayed
+                        </span>
+                      )}
                     </div>
-                    <p className="text-sm font-bold text-neutral-900 truncate">
+                    <Link
+                      to={`/items/${post.id}`}
+                      className="block text-sm font-bold text-neutral-900 hover:text-accent hover:underline truncate transition-colors"
+                    >
                       {post.title}
-                    </p>
-                    <p className="text-xs text-neutral-500 flex items-center gap-1 truncate">
-                      <MapPin className="w-3.5 h-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
-                      <span className="truncate">{locationText}</span>
-                    </p>
+                    </Link>
+                    <div className="text-xs text-neutral-500 flex items-center gap-1.5 min-w-0">
+                      {locationText && (
+                        <span className="flex items-center gap-1 min-w-0">
+                          <MapPin className="w-3.5 h-3.5 shrink-0 text-neutral-400" aria-hidden="true" />
+                          <span className="truncate">{locationText}</span>
+                        </span>
+                      )}
+                      {post.createdAt && (
+                        <span className="shrink-0 font-mono-tabular text-neutral-500">
+                          {locationText ? '· ' : ''}
+                          {formatShortDate(post.createdAt)}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <Link
                     to={`/items/${post.id}`}
@@ -316,11 +345,11 @@ export function DashboardPage() {
             No claims submitted yet
           </h2>
           <p className="mt-1.5 text-sm text-neutral-600 max-w-md mx-auto">
-            Browse found items on campus and answer verification questions to claim yours.
+            Browse found items and answer verification questions to claim yours.
           </p>
           <div className="mt-5">
             <Link
-              to="/"
+              to="/?type=found"
               className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 transition-colors"
             >
               Browse found items
@@ -355,14 +384,24 @@ export function DashboardPage() {
                       <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
                         Verified Finder Contact Unlocked
                       </p>
-                      <p className="font-mono-tabular text-xs text-neutral-800 mt-0.5 break-all">
-                        {contactEmail ? contactEmail : 'Contact unlocked on item page'}
-                        {claim.handoffCode ? ` · Handoff PIN: ${claim.handoffCode}` : ''}
+                      <p className="font-mono-tabular text-xs text-neutral-800 mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                        <span className="break-all">
+                          {contactEmail ? contactEmail : 'Contact unlocked on item page'}
+                        </span>
+                        {claim.handoffCode && (
+                          <>
+                            <span aria-hidden="true">·</span>
+                            <span>Handoff PIN: {claim.handoffCode}</span>
+                            <span className="font-sans text-[11px] text-emerald-800 dark:text-emerald-300">
+                              Only share in person once received
+                            </span>
+                          </>
+                        )}
                       </p>
                     </div>
                     <Link
                       to={itemHref}
-                      className="inline-flex items-center justify-center bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
+                      className="inline-flex items-center justify-center bg-emerald-700 hover:bg-emerald-800 text-white rounded-xl px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap shrink-0"
                     >
                       Open Handoff QR
                     </Link>

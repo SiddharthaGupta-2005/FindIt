@@ -42,7 +42,7 @@ export function ClaimForm({ item, onSubmitted }) {
   if (submitted) {
     return (
       <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-5 flex items-start gap-3">
-        <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true" />
+        <CheckCircle2 className="w-5 h-5 text-emerald-700 dark:text-emerald-400 mt-0.5 shrink-0" aria-hidden="true" />
         <div>
           <h3 className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">
             Claim submitted
@@ -100,7 +100,7 @@ export function ClaimForm({ item, onSubmitted }) {
             disabled={submitting}
             onChange={(e) => setAnswer(e.target.value)}
             placeholder="Provide a specific detail only the owner would know..."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 resize-y transition-colors"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 resize-y transition-colors"
           />
         </div>
 

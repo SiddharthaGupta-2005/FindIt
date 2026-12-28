@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   AlertCircle,
   EyeOff,
@@ -20,15 +20,69 @@ import {
 import { RedactionCanvas } from '../components/RedactionCanvas.jsx';
 import { useToast } from '../components/ToastProvider.jsx';
 
+const DRAFT_STORAGE_KEY = 'findit_post_draft_v1';
+
+function safeString(value) {
+  return typeof value === 'string' ? value : '';
+}
+
+function isMeaningfulDraft(draft) {
+  return Boolean(
+    draft &&
+      (safeString(draft.title).trim() ||
+        safeString(draft.location).trim() ||
+        safeString(draft.occurredAt).trim() ||
+        safeString(draft.description).trim() ||
+        safeString(draft.verificationQuestion).trim() ||
+        draft.type === 'found' ||
+        (draft.category && draft.category !== 'electronics'))
+  );
+}
+
+function readSavedDraft() {
+  try {
+    if (typeof sessionStorage === 'undefined') return null;
+    const raw = sessionStorage.getItem(DRAFT_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSavedDraft(draft) {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+  } catch {
+    // Ignore storage quota or access errors.
+  }
+}
+
+function clearSavedDraft() {
+  try {
+    if (typeof sessionStorage === 'undefined') return;
+    sessionStorage.removeItem(DRAFT_STORAGE_KEY);
+  } catch {
+    // Ignore storage access errors.
+  }
+}
+
 export function PostItemPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const toast = useToast();
   const fileInputRef = useRef(null);
+  const skipDraftSaveRef = useRef(false);
 
   const paramType = searchParams.get('type');
   const paramCategory = searchParams.get('category');
   const paramLocation = searchParams.get('location');
+  const paramLostItemId = searchParams.get('lostItemId');
+  const hasQueryOverride = Boolean(
+    paramType || paramCategory || paramLocation || paramLostItemId
+  );
 
   const initialType = paramType === 'found' ? 'found' : 'lost';
   const initialCategory = CATEGORIES.some((c) => c.value === paramCategory)
@@ -36,19 +90,43 @@ export function PostItemPage() {
     : 'electronics';
   const initialLocation = paramLocation || '';
 
-  const [type, setType] = useState(initialType);
-  const [linkedLostItemId, setLinkedLostItemId] = useState(
-    () => searchParams.get('lostItemId') || ''
+  const [initialDraft] = useState(() => {
+    if (hasQueryOverride) return null;
+    const draft = readSavedDraft();
+    return isMeaningfulDraft(draft) ? draft : null;
+  });
+  const [draftRestored, setDraftRestored] = useState(() => Boolean(initialDraft));
+
+  const [type, setType] = useState(() =>
+    initialDraft ? (initialDraft.type === 'found' ? 'found' : 'lost') : initialType
   );
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState(initialCategory);
-  const [location, setLocation] = useState(initialLocation);
-  const [occurredAt, setOccurredAt] = useState('');
-  const [description, setDescription] = useState('');
-  const [verificationQuestion, setVerificationQuestion] = useState('');
+  const [linkedLostItemId, setLinkedLostItemId] = useState(
+    () => paramLostItemId || ''
+  );
+  const [title, setTitle] = useState(() =>
+    initialDraft ? safeString(initialDraft.title) : ''
+  );
+  const [category, setCategory] = useState(() =>
+    initialDraft && CATEGORIES.some((c) => c.value === initialDraft.category)
+      ? initialDraft.category
+      : initialCategory
+  );
+  const [location, setLocation] = useState(() =>
+    initialDraft ? safeString(initialDraft.location) : initialLocation
+  );
+  const [occurredAt, setOccurredAt] = useState(() =>
+    initialDraft ? safeString(initialDraft.occurredAt) : ''
+  );
+  const [description, setDescription] = useState(() =>
+    initialDraft ? safeString(initialDraft.description) : ''
+  );
+  const [verificationQuestion, setVerificationQuestion] = useState(() =>
+    initialDraft ? safeString(initialDraft.verificationQuestion) : ''
+  );
   const [imageFile, setImageFile] = useState(null);
   const [previewUrl, setPreviewUrl] = useState('');
   const [compressionStats, setCompressionStats] = useState(null);
+  const [isRedacted, setIsRedacted] = useState(false);
   const [compressing, setCompressing] = useState(false);
   const [showRedaction, setShowRedaction] = useState(false);
   const [analyzingDraft, setAnalyzingDraft] = useState(false);
@@ -59,6 +137,53 @@ export function PostItemPage() {
   const [isDragging, setIsDragging] = useState(false);
 
   const isSensitiveCategory = category === 'id_card' || category === 'wallet';
+
+  useEffect(() => {
+    if (hasQueryOverride || skipDraftSaveRef.current) return;
+    const draft = {
+      type,
+      title,
+      category,
+      location,
+      occurredAt,
+      description,
+      verificationQuestion,
+    };
+    if (isMeaningfulDraft(draft)) {
+      writeSavedDraft(draft);
+    } else {
+      clearSavedDraft();
+    }
+  }, [
+    hasQueryOverride,
+    type,
+    title,
+    category,
+    location,
+    occurredAt,
+    description,
+    verificationQuestion,
+  ]);
+
+  function handleClearDraft() {
+    clearSavedDraft();
+    setType('lost');
+    setTitle('');
+    setCategory('electronics');
+    setLocation('');
+    setOccurredAt('');
+    setDescription('');
+    setVerificationQuestion('');
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.title;
+      delete next.location;
+      delete next.description;
+      delete next.verificationQuestion;
+      return next;
+    });
+    setDraftRestored(false);
+  }
 
   useEffect(() => {
     return () => {
@@ -75,6 +200,7 @@ export function PostItemPage() {
     setImageFile(null);
     setPreviewUrl('');
     setCompressionStats(null);
+    setIsRedacted(false);
     setDetectedColors([]);
     setShowRedaction(false);
     if (fileInputRef.current) {
@@ -131,6 +257,7 @@ export function PostItemPage() {
       });
       setImageFile(result.file);
       setPreviewUrl(URL.createObjectURL(result.file));
+      setIsRedacted(false);
       setCompressionStats(
         result.stripped
           ? {
@@ -182,9 +309,26 @@ export function PostItemPage() {
   }
 
   function handleApplyRedaction(redactedFile) {
+    if (!redactedFile) return;
+
+    if (redactedFile.size > MAX_IMAGE_BYTES) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        image: 'Redacted image is over 4 MB. Please use a smaller photo.',
+      }));
+      return;
+    }
+
     if (previewUrl) {
       URL.revokeObjectURL(previewUrl);
     }
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.image;
+      return next;
+    });
+    setCompressionStats(null);
+    setIsRedacted(true);
     setImageFile(redactedFile);
     setPreviewUrl(URL.createObjectURL(redactedFile));
     toast.success('Redaction boxes applied locally.');
@@ -278,6 +422,9 @@ export function PostItemPage() {
     setSubmitting(true);
     try {
       const data = await itemsApi.create(formData);
+      skipDraftSaveRef.current = true;
+      clearSavedDraft();
+      setDraftRestored(false);
       toast.success('Item posted. Checking for AI matches.');
       navigate(`/items/${data.item.id}`);
     } catch (err) {
@@ -339,6 +486,23 @@ export function PostItemPage() {
           </button>
         </div>
       </div>
+
+      {draftRestored && (
+        <div
+          role="status"
+          className="rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-2.5 flex items-center justify-between gap-3 text-xs text-neutral-700"
+        >
+          <span>Draft restored</span>
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={handleClearDraft}
+            className="font-semibold text-accent hover:text-accent-hover underline-offset-2 hover:underline shrink-0"
+          >
+            Clear draft
+          </button>
+        </div>
+      )}
 
       {linkedLostItemId && type === 'found' && (
         <div className="rounded-xl border border-blue-200 bg-accent-subtle px-4 py-3 flex items-center justify-between gap-3">
@@ -441,8 +605,8 @@ export function PostItemPage() {
                     </div>
                   )}
                   {isSensitiveCategory && (
-                    <p className="text-xs text-amber-700 dark:text-amber-300">
-                      Recommended: blur roll numbers or card details before posting.
+                    <p className="text-xs text-amber-800 dark:text-amber-300">
+                      Recommended: blur ID numbers, phone numbers, or personal details before posting.
                     </p>
                   )}
                 </div>
@@ -458,10 +622,12 @@ export function PostItemPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <span className="inline-flex items-center bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25 rounded-md px-2.5 py-1 font-mono-tabular text-[11px] font-semibold">
-                  {compressionStats
-                    ? `Compressed ${formatBytes(compressionStats.originalBytes)} → ${formatBytes(compressionStats.compressedBytes)} · location data removed`
-                    : `${formatBytes(imageFile?.size || 0)} · location data removed`}
+                <span className="inline-flex items-center bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25 rounded-md px-2.5 py-1 font-mono-tabular text-[11px] font-semibold">
+                  {isRedacted
+                    ? `Redacted · ${formatBytes(imageFile?.size || 0)} · location data removed`
+                    : compressionStats
+                      ? `Compressed ${formatBytes(compressionStats.originalBytes)} → ${formatBytes(compressionStats.compressedBytes)} · location data removed`
+                      : `${formatBytes(imageFile?.size || 0)} · location data removed`}
                 </span>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -484,7 +650,7 @@ export function PostItemPage() {
                     onClick={() => setShowRedaction(true)}
                     className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition-colors ${
                       isSensitiveCategory
-                        ? 'bg-amber-600 text-white hover:bg-amber-700'
+                        ? 'bg-amber-700 text-white hover:bg-amber-800'
                         : 'border border-neutral-200 bg-white text-neutral-800 hover:bg-neutral-100'
                     }`}
                   >
@@ -522,7 +688,7 @@ export function PostItemPage() {
           )}
 
           {fieldErrors.image && (
-            <p role="alert" className="text-xs font-medium text-rose-600 dark:text-rose-400">
+            <p role="alert" className="text-xs font-medium text-rose-700 dark:text-rose-400">
               {fieldErrors.image}
             </p>
           )}
@@ -549,10 +715,10 @@ export function PostItemPage() {
                     ? 'e.g., Navy Hydroflask 32oz Bottle'
                     : 'e.g., Black Wireless Earbuds Case'
                 }
-                className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
               />
               {fieldErrors.title && (
-                <p role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">
+                <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
                   {fieldErrors.title}
                 </p>
               )}
@@ -570,7 +736,7 @@ export function PostItemPage() {
                 value={category}
                 disabled={submitting}
                 onChange={(e) => setCategory(e.target.value)}
-                className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat.value} value={cat.value}>
@@ -594,10 +760,10 @@ export function PostItemPage() {
                 disabled={submitting}
                 onChange={(e) => setLocation(e.target.value)}
                 placeholder="e.g., 2nd Floor Reading Table 14"
-                className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
               />
               {fieldErrors.location && (
-                <p role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">
+                <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
                   {fieldErrors.location}
                 </p>
               )}
@@ -623,10 +789,10 @@ export function PostItemPage() {
               disabled={submitting}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Key visual details, brand, scratches, or accessories..."
-              className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 resize-y transition-colors"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 resize-y transition-colors"
             />
             {fieldErrors.description && (
-              <p role="alert" className="mt-1.5 text-xs text-rose-600 dark:text-rose-400">
+              <p role="alert" className="mt-1.5 text-xs text-rose-700 dark:text-rose-400">
                 {fieldErrors.description}
               </p>
             )}
@@ -645,7 +811,7 @@ export function PostItemPage() {
               value={occurredAt}
               disabled={submitting}
               onChange={(e) => setOccurredAt(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 font-mono-tabular transition-colors"
+              className="w-full px-3.5 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 font-mono-tabular transition-colors"
             />
           </div>
 
@@ -667,10 +833,10 @@ export function PostItemPage() {
                 disabled={submitting}
                 onChange={(e) => setVerificationQuestion(e.target.value)}
                 placeholder="e.g., What sticker is on the back or what is inside the pocket?"
-                className="w-full px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                className="w-full px-3.5 py-2 rounded-xl border border-blue-200 dark:border-blue-500/30 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
               />
               {fieldErrors.verificationQuestion && (
-                <p role="alert" className="text-xs text-rose-600 dark:text-rose-400">
+                <p role="alert" className="text-xs text-rose-700 dark:text-rose-400">
                   {fieldErrors.verificationQuestion}
                 </p>
               )}
@@ -699,13 +865,32 @@ export function PostItemPage() {
               </p>
             )}
 
-            <button
-              type="submit"
-              disabled={submitting || compressing}
-              className="inline-flex items-center justify-center rounded-xl bg-accent hover:bg-accent-hover text-white px-5 py-2.5 text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
-            >
-              {submitting ? 'Posting item...' : 'Post item'}
-            </button>
+            <div className="flex items-center gap-2.5 shrink-0">
+              <Link
+                to="/"
+                aria-disabled={submitting}
+                onClick={(event) => {
+                  if (submitting) {
+                    event.preventDefault();
+                    return;
+                  }
+                  skipDraftSaveRef.current = true;
+                  clearSavedDraft();
+                }}
+                className={`inline-flex items-center justify-center rounded-xl border border-neutral-200 bg-white hover:bg-neutral-50 text-neutral-700 px-4 py-2.5 text-sm font-semibold transition-colors whitespace-nowrap ${
+                  submitting ? 'pointer-events-none opacity-60' : ''
+                }`}
+              >
+                Cancel
+              </Link>
+              <button
+                type="submit"
+                disabled={submitting || compressing}
+                className="inline-flex items-center justify-center rounded-xl bg-accent hover:bg-accent-hover text-white px-5 py-2.5 text-sm font-semibold disabled:opacity-60 disabled:cursor-not-allowed transition-colors whitespace-nowrap"
+              >
+                {submitting ? 'Posting item...' : 'Post item'}
+              </button>
+            </div>
           </div>
         </section>
       </form>

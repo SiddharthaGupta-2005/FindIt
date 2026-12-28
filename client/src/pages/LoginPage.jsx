@@ -22,15 +22,15 @@ const HIGHLIGHTS = [
   },
   {
     icon: ShieldCheck,
-    iconWrap: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25',
+    iconWrap: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25',
     title: 'Privacy-Gated Contact',
     description: 'Emails remain hidden until a verification answer is explicitly approved.',
   },
   {
     icon: KeyRound,
-    iconWrap: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/25',
+    iconWrap: 'bg-amber-500/10 text-amber-800 dark:text-amber-300 border border-amber-500/25',
     title: 'Secure Handoff PIN',
-    description: 'Confirm physical returns using a 6-digit QR PIN at safe campus desks.',
+    description: 'Confirm physical returns using a 6-digit QR PIN at safe public meetup spots.',
   },
 ];
 
@@ -103,69 +103,8 @@ export function LoginPage() {
   return (
     <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        {/* Left showcase panel */}
-        <section
-          aria-label="About FindIt"
-          className="lg:col-span-7 fi-blueprint-bg border border-neutral-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-8"
-        >
-          <div className="space-y-5">
-            <div className="flex items-center gap-2.5">
-              <span
-                className="w-3 h-3 rounded-full bg-accent shrink-0"
-                aria-hidden="true"
-              />
-              <span className="text-lg font-bold tracking-tight text-neutral-900">
-                FindIt
-              </span>
-              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono-tabular font-semibold bg-accent-subtle text-accent border border-blue-200 dark:border-blue-500/25">
-                v2.0
-              </span>
-            </div>
-
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 leading-tight">
-                Campus lost and found, built around privacy and proof.
-              </h2>
-              <p className="mt-2.5 text-sm text-neutral-600 max-w-lg leading-relaxed">
-                Report lost or found belongings in seconds, strip photo metadata locally, and
-                reunite items with verified owners without exposing personal contact details.
-              </p>
-            </div>
-
-            <div className="space-y-2.5 pt-1">
-              {HIGHLIGHTS.map(({ icon: Icon, iconWrap, title, description }) => (
-                <div
-                  key={title}
-                  className="bg-white border border-neutral-200 rounded-xl p-3.5 flex items-start gap-3.5"
-                >
-                  <span
-                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${iconWrap}`}
-                    aria-hidden="true"
-                  >
-                    <Icon className="w-4 h-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-neutral-900">{title}</p>
-                    <p className="text-xs text-neutral-600 mt-0.5">{description}</p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-xs">
-            <Link
-              to="/"
-              className="inline-flex items-center gap-1.5 font-semibold text-neutral-600 hover:text-neutral-900 transition-colors"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
-              Browse campus feed
-            </Link>
-          </div>
-        </section>
-
-        {/* Right sign-in card */}
-        <section className="lg:col-span-5 bg-white border border-neutral-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
+        {/* Sign-in card (first in DOM for heading order & mobile above-the-fold, right on desktop) */}
+        <section className="order-1 lg:order-2 lg:col-span-5 bg-white border border-neutral-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-6">
           <div>
             <span className="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-mono-tabular font-semibold uppercase tracking-wide border bg-accent-subtle text-accent border-blue-200 dark:border-blue-500/25">
               Account Access
@@ -237,11 +176,72 @@ export function LoginPage() {
 
           <div className="pt-5 border-t border-neutral-200 text-xs text-neutral-600">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <ShieldCheck className="w-3.5 h-3.5 mt-0.5 shrink-0 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
               <span>
                 Your email stays private until you or the finder approves a claim.
               </span>
             </div>
+          </div>
+        </section>
+
+        {/* Showcase panel (second in DOM, left on desktop) */}
+        <section
+          aria-label="About FindIt"
+          className="order-2 lg:order-1 lg:col-span-7 fi-blueprint-bg border border-neutral-200 rounded-2xl p-6 sm:p-8 flex flex-col justify-between gap-8"
+        >
+          <div className="space-y-5">
+            <div className="flex items-center gap-2.5">
+              <span
+                className="w-3 h-3 rounded-full bg-accent shrink-0"
+                aria-hidden="true"
+              />
+              <span className="text-lg font-bold tracking-tight text-neutral-900">
+                FindIt
+              </span>
+              <span className="px-1.5 py-0.5 rounded-md text-[10px] font-mono-tabular font-semibold bg-accent-subtle text-accent border border-blue-200 dark:border-blue-500/25">
+                v2.0
+              </span>
+            </div>
+
+            <div>
+              <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900 leading-tight">
+                Lost and found, built around privacy and proof.
+              </h2>
+              <p className="mt-2.5 text-sm text-neutral-600 max-w-lg leading-relaxed">
+                Report lost or found belongings in seconds, remove location data from photos, and
+                reunite items with verified owners without exposing personal contact details.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 pt-1">
+              {HIGHLIGHTS.map(({ icon: Icon, iconWrap, title, description }) => (
+                <div
+                  key={title}
+                  className="bg-white border border-neutral-200 rounded-xl p-3.5 flex items-start gap-3.5"
+                >
+                  <span
+                    className={`w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${iconWrap}`}
+                    aria-hidden="true"
+                  >
+                    <Icon className="w-4 h-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-neutral-900">{title}</p>
+                    <p className="text-xs text-neutral-600 mt-0.5">{description}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-neutral-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 font-semibold text-neutral-600 hover:text-neutral-900 transition-colors"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+              Browse lost & found
+            </Link>
           </div>
         </section>
       </div>

@@ -98,7 +98,7 @@ describe('Dashboard matches dismiss flow', () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText('92% MATCH')).toBeInTheDocument();
+      expect(screen.getByText('Possible match · 92% score')).toBeInTheDocument();
       expect(screen.getByText('Found Earbuds Case')).toBeInTheDocument();
     });
 

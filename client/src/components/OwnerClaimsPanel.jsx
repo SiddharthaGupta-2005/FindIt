@@ -13,6 +13,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [confirmApproveId, setConfirmApproveId] = useState(null);
+  const [confirmRejectId, setConfirmRejectId] = useState(null);
   const [clarifyingId, setClarifyingId] = useState(null);
   const [clarifyText, setClarifyText] = useState('');
   const [busyClaimId, setBusyClaimId] = useState(null);
@@ -48,6 +49,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
     try {
       await claimsApi.review(claimId, status);
       setConfirmApproveId(null);
+      setConfirmRejectId(null);
       toast.success(
         status === 'approved'
           ? 'Claim approved. Contact emails unlocked for both parties.'
@@ -74,7 +76,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
       await claimsApi.clarify(claimId, trimmed);
       setClarifyingId(null);
       setClarifyText('');
-      toast.info('Blind clarification question sent.');
+      toast.info('Follow-up question sent.');
       await loadClaims();
     } catch (err) {
       setError(err?.message || 'Unable to send follow-up question.');
@@ -138,7 +140,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <p className="text-sm font-bold text-neutral-900">
-                      {claim.claimant?.name || 'Campus member'}
+                      {claim.claimant?.name || 'Community member'}
                     </p>
                     <p className="font-mono-tabular text-[11px] text-neutral-500 mt-0.5">
                       Submitted {formatShortDate(claim.createdAt)}
@@ -159,7 +161,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                 {claim.clarificationQuestion && (
                   <div className="bg-amber-500/10 border border-amber-500/30 rounded-xl p-3.5 space-y-1.5 text-xs">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                      <span className="rounded-md bg-amber-500/15 border border-amber-500/30 px-2 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wide text-amber-800 dark:text-amber-300">
                         Needs info
                       </span>
                       <p className="font-semibold text-neutral-900">
@@ -171,7 +173,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                         Reply: {claim.clarificationAnswer}
                       </p>
                     ) : (
-                      <p className="font-mono-tabular text-[11px] text-amber-700 dark:text-amber-300">
+                      <p className="font-mono-tabular text-[11px] text-amber-800 dark:text-amber-300">
                         Waiting for claimant reply…
                       </p>
                     )}
@@ -182,6 +184,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                   claimStatus={claim.status}
                   contact={claim.claimant}
                   label="Claimant email unlocked"
+                  role="finder"
                 />
 
                 {claim.status === 'pending' && (
@@ -189,15 +192,16 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                     {confirmApproveId === claim.id ? (
                       <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 space-y-3">
                         <p className="text-xs sm:text-[0.8125rem] text-neutral-800">
-                          Approving this claim will share your campus email with this claimant,
-                          issue them a 6-digit handoff PIN, and reject other pending claims.
+                          Approving this claim will share your email with this claimant so you can
+                          arrange a safe public meetup, issue them a 6-digit handoff PIN, and reject
+                          other pending claims.
                         </p>
                         <div className="flex items-center gap-2">
                           <button
                             type="button"
                             disabled={busyClaimId === claim.id}
                             onClick={() => handleReview(claim.id, 'approved')}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 transition-colors"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 transition-colors"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                             {busyClaimId === claim.id ? 'Approving...' : 'Confirm approve'}
@@ -212,13 +216,38 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                           </button>
                         </div>
                       </div>
+                    ) : confirmRejectId === claim.id ? (
+                      <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3.5 space-y-3">
+                        <p className="text-xs sm:text-[0.8125rem] text-neutral-800">
+                          Reject this claim? Contact details will stay hidden and the claimant will
+                          be notified that their claim was rejected.
+                        </p>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={busyClaimId === claim.id}
+                            onClick={() => handleReview(claim.id, 'rejected')}
+                            className="rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 transition-colors"
+                          >
+                            {busyClaimId === claim.id ? 'Rejecting...' : 'Confirm reject'}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={busyClaimId === claim.id}
+                            onClick={() => setConfirmRejectId(null)}
+                            className="rounded-xl border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 transition-colors"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
                     ) : clarifyingId === claim.id ? (
                       <div className="rounded-xl border border-neutral-200 bg-white p-3.5 space-y-2.5">
                         <label
                           htmlFor={`clarify-${claim.id}`}
                           className="block text-xs font-semibold text-neutral-800"
                         >
-                          Ask 1 blind follow-up question (emails stay hidden)
+                          Ask 1 follow-up question (emails stay hidden)
                         </label>
                         <input
                           id={`clarify-${claim.id}`}
@@ -226,7 +255,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                           value={clarifyText}
                           onChange={(e) => setClarifyText(e.target.value)}
                           placeholder="e.g., What color is the inside tag?"
-                          className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus:border-accent focus:ring-1 focus:ring-accent/25 transition-colors"
+                          className="w-full px-3 py-2 rounded-xl border border-neutral-300 bg-white text-sm text-neutral-900 focus:outline-none focus-visible:border-accent focus-visible:ring-2 focus-visible:ring-accent/70 transition-colors"
                         />
                         <div className="flex items-center gap-2">
                           <button
@@ -254,8 +283,11 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                         <button
                           type="button"
                           disabled={busyClaimId === claim.id}
-                          onClick={() => setConfirmApproveId(claim.id)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 transition-colors"
+                          onClick={() => {
+                            setConfirmRejectId(null);
+                            setConfirmApproveId(claim.id);
+                          }}
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 text-xs font-semibold disabled:opacity-60 transition-colors"
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                           Approve Claim
@@ -265,6 +297,7 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                             type="button"
                             disabled={busyClaimId === claim.id}
                             onClick={() => {
+                              setConfirmRejectId(null);
                               setClarifyingId(claim.id);
                               setClarifyText('');
                             }}
@@ -277,10 +310,14 @@ export function OwnerClaimsPanel({ itemId, itemStatus = 'open', refreshKey = 0, 
                         <button
                           type="button"
                           disabled={busyClaimId === claim.id}
-                          onClick={() => handleReview(claim.id, 'rejected')}
-                          className="rounded-xl border border-rose-300 dark:border-rose-500/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 disabled:opacity-60 transition-colors"
+                          onClick={() => {
+                            setConfirmApproveId(null);
+                            setClarifyingId(null);
+                            setConfirmRejectId(claim.id);
+                          }}
+                          className="rounded-xl border border-rose-300 dark:border-rose-500/40 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-400 hover:bg-rose-50 disabled:opacity-60 transition-colors"
                         >
-                          {busyClaimId === claim.id ? 'Rejecting...' : 'Reject'}
+                          Reject
                         </button>
                       </div>
                     )}

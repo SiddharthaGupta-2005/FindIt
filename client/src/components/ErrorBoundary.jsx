@@ -31,7 +31,7 @@ export class ErrorBoundary extends Component {
               Something went wrong
             </h1>
             <p className="mt-2 text-[0.9375rem] text-neutral-600">
-              An unexpected error interrupted this page. Return to the campus feed to continue.
+              An unexpected error interrupted this page. Return to the feed to continue.
             </p>
             <button
               type="button"

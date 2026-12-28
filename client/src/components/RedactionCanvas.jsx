@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
-import { Check, Eraser, Shield, Undo2, X } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { AlertCircle, Check, Eraser, Shield, Undo2, X } from 'lucide-react';
+import { Modal } from './Modal.jsx';
 
 function normalizeRect(start, end) {
   const x = Math.max(0, Math.min(start.x, end.x));
@@ -25,14 +26,7 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
   const [draftStart, setDraftStart] = useState(null);
   const [draftBox, setDraftBox] = useState(null);
   const [applying, setApplying] = useState(false);
-
-  useEffect(() => {
-    function onKeyDown(e) {
-      if (e.key === 'Escape') onClose?.();
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  const [error, setError] = useState('');
 
   function handlePointerDown(event) {
     if (!stageRef.current) return;
@@ -54,6 +48,7 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
   function handlePointerUp() {
     if (draftBox && draftBox.w >= 0.015 && draftBox.h >= 0.015) {
       setBoxes((prev) => [...prev, draftBox]);
+      if (error) setError('');
     }
     setDraftStart(null);
     setDraftBox(null);
@@ -65,6 +60,7 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
       return;
     }
 
+    setError('');
     setApplying(true);
     try {
       const img = imgRef.current;
@@ -74,6 +70,9 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
       canvas.width = width;
       canvas.height = height;
       const ctx = canvas.getContext('2d');
+      if (!ctx) {
+        throw new Error('Could not initialize image canvas. Please try again.');
+      }
       ctx.drawImage(img, 0, 0, width, height);
 
       for (const box of boxes) {
@@ -90,6 +89,9 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
         temp.width = sampleW;
         temp.height = sampleH;
         const tctx = temp.getContext('2d');
+        if (!tctx) {
+          throw new Error('Could not process redaction mask. Please try again.');
+        }
         tctx.drawImage(canvas, bx, by, bw, bh, 0, 0, sampleW, sampleH);
         ctx.imageSmoothingEnabled = false;
         ctx.drawImage(temp, 0, 0, sampleW, sampleH, bx, by, bw, bh);
@@ -97,39 +99,55 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
         ctx.fillRect(bx, by, bw, bh);
       }
 
-      const blob = await new Promise((resolve) => {
-        canvas.toBlob(
-          (res) => {
-            if (res) resolve(res);
-            else canvas.toBlob((jpeg) => resolve(jpeg), 'image/jpeg', 0.9);
-          },
-          'image/webp',
-          0.9
-        );
+      const blob = await new Promise((resolve, reject) => {
+        try {
+          canvas.toBlob(
+            (res) => {
+              if (res) {
+                resolve(res);
+                return;
+              }
+              try {
+                canvas.toBlob((jpeg) => resolve(jpeg), 'image/jpeg', 0.9);
+              } catch (jpegErr) {
+                reject(jpegErr);
+              }
+            },
+            'image/webp',
+            0.9
+          );
+        } catch (err) {
+          reject(err);
+        }
       });
 
-      if (blob) {
-        const outputType = blob.type || 'image/webp';
-        const base = String(fileName).replace(/\.[^.]+$/, '');
-        const ext = outputType === 'image/jpeg' ? 'jpg' : 'webp';
-        const redactedFile = new File([blob], `${base}-redacted.${ext}`, {
-          type: outputType,
-          lastModified: Date.now(),
-        });
-        onApply?.(redactedFile);
+      if (!blob) {
+        setError('Could not export the redacted image. Please try another photo or try again.');
+        return;
       }
+
+      const outputType = blob.type || 'image/webp';
+      const base = String(fileName).replace(/\.[^.]+$/, '');
+      const ext = outputType === 'image/jpeg' ? 'jpg' : 'webp';
+      const redactedFile = new File([blob], `${base}-redacted.${ext}`, {
+        type: outputType,
+        lastModified: Date.now(),
+      });
+      onApply?.(redactedFile);
       onClose?.();
+    } catch (err) {
+      setError(err?.message || 'Could not apply redactions. Please try again.');
     } finally {
       setApplying(false);
     }
   }
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="redaction-dialog-title"
-      className="fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4"
+    <Modal
+      onClose={onClose}
+      ariaLabelledBy="redaction-dialog-title"
+      closeDisabled={applying}
+      overlayClassName="p-4"
     >
       <div className="bg-white border border-neutral-200 rounded-2xl shadow-xl max-w-2xl w-full max-h-[90vh] flex flex-col overflow-hidden">
         <div className="px-5 py-3.5 border-b border-neutral-200 flex items-center justify-between gap-3">
@@ -149,9 +167,10 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
           </div>
           <button
             type="button"
+            disabled={applying}
             onClick={onClose}
             aria-label="Close redaction tool"
-            className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition-colors"
+            className="p-1.5 rounded-lg text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 disabled:opacity-40 transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -159,8 +178,17 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
 
         <div className="p-4 overflow-auto flex-1 space-y-3">
           <p className="text-[0.8125rem] text-neutral-600">
-            Drag rectangles over roll numbers, addresses, phone numbers, or faces before uploading.
+            Drag rectangles over ID numbers, phone numbers, or personal details before uploading.
           </p>
+          {error && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800"
+            >
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" aria-hidden="true" />
+              <span>{error}</span>
+            </div>
+          )}
           <div className="flex justify-center bg-neutral-950/90 rounded-xl overflow-hidden border border-neutral-200">
             <div
               ref={stageRef}
@@ -205,7 +233,10 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
             <button
               type="button"
               disabled={boxes.length === 0 || applying}
-              onClick={() => setBoxes((prev) => prev.slice(0, -1))}
+              onClick={() => {
+                setBoxes((prev) => prev.slice(0, -1));
+                if (error) setError('');
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 transition-colors"
             >
               <Undo2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -214,7 +245,10 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
             <button
               type="button"
               disabled={boxes.length === 0 || applying}
-              onClick={() => setBoxes([])}
+              onClick={() => {
+                setBoxes([]);
+                if (error) setError('');
+              }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-3 py-1.5 text-[0.8125rem] font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-40 transition-colors"
             >
               <Eraser className="w-3.5 h-3.5" aria-hidden="true" />
@@ -232,6 +266,6 @@ export function RedactionCanvas({ imageUrl, fileName = 'redacted.webp', onApply,
           </button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

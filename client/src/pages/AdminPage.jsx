@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { AlertCircle, AlertTriangle, RefreshCw, ShieldAlert } from 'lucide-react';
 import { adminApi } from '../lib/api.js';
 import { formatShortDate } from '../lib/constants.js';
@@ -8,13 +9,13 @@ import { StatusBadge } from '../components/StatusBadge.jsx';
 
 const FEEDBACK_PILL_STYLES = {
   wrong_color:
-    'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
+    'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25',
   different_item:
-    'bg-neutral-500/10 text-neutral-600 dark:text-neutral-300 border-neutral-500/25',
+    'bg-neutral-500/10 text-neutral-700 dark:text-neutral-300 border-neutral-500/25',
   wrong_location:
-    'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25',
+    'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25',
   other:
-    'bg-neutral-500/10 text-neutral-600 dark:text-neutral-300 border-neutral-500/25',
+    'bg-neutral-500/10 text-neutral-700 dark:text-neutral-300 border-neutral-500/25',
 };
 
 function formatJobId(id) {
@@ -33,6 +34,7 @@ export function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [confirmHideId, setConfirmHideId] = useState('');
 
   const loadAll = useCallback(async (signal) => {
     setLoading(true);
@@ -48,7 +50,7 @@ export function AdminPage() {
       setReports(r?.reports || []);
     } catch (err) {
       if (err?.name === 'AbortError') return;
-      setError(err?.message || 'Unable to load admin operations data.');
+      setError(err?.message || 'Unable to load admin dashboard data.');
     } finally {
       if (!signal?.aborted) {
         setLoading(false);
@@ -81,6 +83,7 @@ export function AdminPage() {
 
   async function handleReportAction(reportId, action) {
     setBusyId(reportId);
+    setConfirmHideId('');
     try {
       await adminApi.resolveReport(reportId, action);
       toast.success(`Report action applied: ${action.replaceAll('_', ' ')}`);
@@ -97,14 +100,28 @@ export function AdminPage() {
       <main className="max-w-xl mx-auto px-4 sm:px-6 py-16">
         <div className="bg-white border border-neutral-200 rounded-2xl p-8 text-center space-y-2.5">
           <div className="w-11 h-11 rounded-xl border border-rose-500/25 bg-rose-500/10 flex items-center justify-center mx-auto">
-            <ShieldAlert className="w-5 h-5 text-rose-600 dark:text-rose-400" aria-hidden="true" />
+            <ShieldAlert className="w-5 h-5 text-rose-700 dark:text-rose-300" aria-hidden="true" />
           </div>
           <h1 className="text-xl font-bold tracking-tight text-neutral-900">
             Admin access required
           </h1>
           <p className="text-sm text-neutral-600">
-            This console is restricted to campus administrators.
+            This dashboard is restricted to administrators.
           </p>
+          <div className="pt-2 flex flex-wrap items-center justify-center gap-2.5">
+            <Link
+              to="/dashboard"
+              className="inline-flex items-center justify-center rounded-xl bg-accent hover:bg-accent-hover text-white px-4 py-2 text-xs font-semibold transition-colors whitespace-nowrap"
+            >
+              Go to dashboard
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center justify-center rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 transition-colors whitespace-nowrap"
+            >
+              Browse items
+            </Link>
+          </div>
         </div>
       </main>
     );
@@ -123,10 +140,10 @@ export function AdminPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-neutral-900">
-            Admin Operations Console
+            Admin Dashboard
           </h1>
           <p className="text-sm text-neutral-600 mt-0.5">
-            Server health, background queue, and report moderation.
+            Server health, background tasks, and report moderation.
           </p>
         </div>
         <button
@@ -156,7 +173,7 @@ export function AdminPage() {
       {loading ? (
         <div className="space-y-6">
           <p className="font-mono-tabular text-xs text-neutral-500">
-            Loading operations telemetry...
+            Loading dashboard status...
           </p>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-hidden="true">
             {[0, 1, 2, 3].map((idx) => (
@@ -176,13 +193,13 @@ export function AdminPage() {
           <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="bg-white border border-neutral-200 rounded-2xl p-4">
               <p className="text-xs font-medium text-neutral-500">
-                Server RSS / Heap
+                Server memory
               </p>
-              <p className="mt-1 text-2xl font-bold font-mono-tabular text-neutral-900">
-                {metrics?.memory?.rssMb ?? 0} / {metrics?.memory?.heapUsedMb ?? 0} MB
+              <p className="mt-1 text-base sm:text-lg font-bold font-mono-tabular text-neutral-900 leading-snug">
+                RSS {metrics?.memory?.rssMb ?? 0} MB · Heap {metrics?.memory?.heapUsedMb ?? 0} MB
               </p>
               <p className="mt-1 text-xs text-neutral-500">
-                Image matcher memory
+                512 MB limit
               </p>
             </div>
 
@@ -200,7 +217,7 @@ export function AdminPage() {
 
             <div className="bg-white border border-neutral-200 rounded-2xl p-4">
               <p className="text-xs font-medium text-neutral-500">
-                Queue Pending / Dead
+                Tasks Pending / Failed
               </p>
               <p className="mt-1 text-2xl font-bold font-mono-tabular text-neutral-900">
                 {pendingJobs} / {deadCount}
@@ -208,11 +225,11 @@ export function AdminPage() {
               <p
                 className={`mt-1 text-xs ${
                   deadCount > 0
-                    ? 'text-rose-600 dark:text-rose-400'
+                    ? 'text-rose-700 dark:text-rose-300'
                     : 'text-neutral-500'
                 }`}
               >
-                {deadCount > 0 ? 'Needs retry' : 'Queue healthy'}
+                {deadCount > 0 ? 'Needs retry' : 'All tasks healthy'}
               </p>
             </div>
 
@@ -226,11 +243,11 @@ export function AdminPage() {
               <p
                 className={`mt-1 text-xs ${
                   reports.length > 0
-                    ? 'text-amber-600 dark:text-amber-400'
+                    ? 'text-amber-800 dark:text-amber-300'
                     : 'text-neutral-500'
                 }`}
               >
-                {reports.length > 0 ? 'Auto-quarantine @ 3' : 'All clear'}
+                {reports.length > 0 ? 'Auto-hidden after 3 reports' : 'All clear'}
               </p>
             </div>
           </section>
@@ -260,12 +277,12 @@ export function AdminPage() {
           <section className="bg-white border border-neutral-200 rounded-2xl overflow-hidden">
             <div className="px-5 py-4 border-b border-neutral-200">
               <h2 className="text-base font-bold text-neutral-900">
-                Failed &amp; Dead-Letter Jobs
+                Failed background tasks
               </h2>
             </div>
             {jobs.length === 0 ? (
               <p className="px-5 py-5 text-sm text-neutral-600">
-                Queue is healthy — zero dead jobs.
+                All clear — no failed background tasks.
               </p>
             ) : (
               <div className="overflow-x-auto">
@@ -303,8 +320,8 @@ export function AdminPage() {
                         </td>
                         <td className="py-3.5 px-4 whitespace-nowrap">
                           {String(job.status || '').toLowerCase() === 'dead' ? (
-                            <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25">
-                              DEAD
+                            <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25">
+                              FAILED
                             </span>
                           ) : (
                             <StatusBadge value={job.status} />
@@ -364,22 +381,25 @@ export function AdminPage() {
                     >
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className="text-sm font-bold text-neutral-900 truncate">
+                          <Link
+                            to={`/items/${report.item?.id || report.itemId}`}
+                            className="text-sm font-bold text-neutral-900 hover:text-accent hover:underline truncate transition-colors"
+                          >
                             {report.item?.title || report.itemId}
-                          </p>
-                          <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25 whitespace-nowrap">
-                            {String(report.reason || '').toUpperCase()}
+                          </Link>
+                          <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25 whitespace-nowrap">
+                            {String(report.reason || '').replaceAll('_', ' ').toUpperCase()}
                           </span>
                           {statusLower === 'open' ? (
-                            <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25 whitespace-nowrap">
+                            <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25 whitespace-nowrap">
                               OPEN
                             </span>
                           ) : (
                             <StatusBadge value={report.status} />
                           )}
                           {report.item?.quarantined && (
-                            <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25 whitespace-nowrap">
-                              QUARANTINED
+                            <span className="inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25 whitespace-nowrap">
+                              HIDDEN
                             </span>
                           )}
                         </div>
@@ -399,22 +419,44 @@ export function AdminPage() {
                         >
                           Dismiss
                         </button>
-                        <button
-                          type="button"
-                          disabled={busyId === report.id}
-                          onClick={() => handleReportAction(report.id, 'quarantine_item')}
-                          className="rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors whitespace-nowrap"
-                        >
-                          Quarantine Item
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busyId === report.id}
-                          onClick={() => handleReportAction(report.id, 'restore_item')}
-                          className="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors whitespace-nowrap"
-                        >
-                          Restore
-                        </button>
+                        {report.item?.quarantined ? (
+                          <button
+                            type="button"
+                            disabled={busyId === report.id}
+                            onClick={() => handleReportAction(report.id, 'restore_item')}
+                            className="rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors whitespace-nowrap"
+                          >
+                            Restore
+                          </button>
+                        ) : confirmHideId === report.id ? (
+                          <span className="inline-flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              disabled={busyId === report.id}
+                              onClick={() => handleReportAction(report.id, 'quarantine_item')}
+                              className="rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors whitespace-nowrap"
+                            >
+                              Confirm hide
+                            </button>
+                            <button
+                              type="button"
+                              disabled={busyId === report.id}
+                              onClick={() => setConfirmHideId('')}
+                              className="rounded-lg border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 disabled:opacity-50 transition-colors whitespace-nowrap"
+                            >
+                              Cancel
+                            </button>
+                          </span>
+                        ) : (
+                          <button
+                            type="button"
+                            disabled={busyId === report.id}
+                            onClick={() => setConfirmHideId(report.id)}
+                            className="rounded-lg bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 text-xs font-semibold disabled:opacity-50 transition-colors whitespace-nowrap"
+                          >
+                            Hide Item
+                          </button>
+                        )}
                       </div>
                     </div>
                   );

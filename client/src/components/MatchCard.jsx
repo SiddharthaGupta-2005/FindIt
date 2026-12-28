@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Package } from 'lucide-react';
 import { getZoneLabel } from '../lib/campusZones.js';
 import { CATEGORY_LABELS } from '../lib/constants.js';
 import { ItemIllustration } from './ItemIllustration.jsx';
@@ -15,18 +14,24 @@ const DISMISS_REASONS = [
 
 const TIER_STYLES = {
   strong:
-    'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+    'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
   likely:
-    'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25',
+    'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25',
   possible:
-    'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25',
+    'bg-amber-500/10 text-amber-800 dark:text-amber-300 border-amber-500/25',
+};
+
+const TIER_LABELS = {
+  strong: 'Strong match',
+  likely: 'Likely match',
+  possible: 'Possible match',
 };
 
 const ROLE_PILL_STYLES = {
-  rose: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25',
-  blue: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/25',
+  rose: 'bg-rose-500/10 text-rose-700 dark:text-rose-300 border-rose-500/25',
+  blue: 'bg-blue-500/10 text-blue-700 dark:text-blue-300 border-blue-500/25',
   emerald:
-    'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25',
+    'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
 };
 
 function formatItemLocation(item) {
@@ -59,7 +64,7 @@ function ItemMiniPreview({ item, label, pillTone }) {
       </div>
       <div className="min-w-0 flex-1">
         <span
-          className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap ${
+          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10px] font-semibold whitespace-nowrap ${
             ROLE_PILL_STYLES[pillTone] || ROLE_PILL_STYLES.blue
           }`}
         >
@@ -86,15 +91,13 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
   const counterpartItem = isLostOwner ? match.foundItem : match.lostItem;
   const scorePct = Math.round((match.similarityScore || 0) * 100);
   const tier = match.confidenceTier ? String(match.confidenceTier).toLowerCase() : '';
-  const tierClass =
-    TIER_STYLES[tier] ||
-    'bg-neutral-500/10 text-neutral-600 dark:text-neutral-300 border-neutral-500/25';
+  const tierLabel = TIER_LABELS[tier] || 'Possible match';
+  const tierClass = TIER_STYLES[tier] || TIER_STYLES.possible;
   const reasons = Array.isArray(match.matchReasons) ? match.matchReasons : [];
 
-  const ownPillLabel = ownItem.type === 'lost' ? 'YOUR LOST' : 'YOUR ITEM';
+  const ownPillLabel = ownItem.type === 'lost' ? 'Your lost post' : 'Your found post';
   const ownPillTone = ownItem.type === 'lost' ? 'rose' : 'blue';
-  const matchedPillLabel =
-    counterpartItem.type === 'found' ? 'FOUND CANDIDATE' : 'MATCHED ITEM';
+  const matchedPillLabel = 'Possible match';
 
   function handleSelectReason(reason) {
     setShowReasons(false);
@@ -106,17 +109,10 @@ export function MatchCard({ match, currentUserId, onDismiss, dismissing = false 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span
-            className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap ${tierClass}`}
+            className={`inline-flex items-center rounded-md border px-2.5 py-0.5 font-mono-tabular text-[11px] font-semibold whitespace-nowrap ${tierClass}`}
           >
-            {scorePct}% MATCH
+            {tierLabel} · {scorePct}% score
           </span>
-          {tier && (
-            <span
-              className={`inline-flex items-center rounded-md border px-2 py-0.5 font-mono-tabular text-[11px] font-semibold uppercase tracking-wide whitespace-nowrap ${tierClass}`}
-            >
-              {tier.toUpperCase()}
-            </span>
-          )}
           {match.status && match.status !== 'suggested' && (
             <StatusBadge value={match.status} />
           )}

@@ -25,8 +25,8 @@ export function ItemCard({ item }) {
     item.location &&
     !item.location.toLowerCase().includes(rawZoneName.toLowerCase())
       ? `${rawZoneName} · ${item.location}`
-      : item.location || rawZoneName || 'Campus';
-  const reporterFirstName = (item.user?.name || 'Campus member').trim().split(/\s+/)[0];
+      : item.location || rawZoneName || 'Local area';
+  const reporterFirstName = (item.user?.name || 'Community member').trim().split(/\s+/)[0];
 
   return (
     <Link

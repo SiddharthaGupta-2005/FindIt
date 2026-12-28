@@ -1,11 +1,11 @@
 {
-  "name": "FindIt Campus",
+  "name": "FindIt — Lost & Found",
   "short_name": "FindIt",
-  "description": "Campus lost and found with AI visual matching and zero-trust handoff verification.",
+  "description": "Report lost or found items privately and arrange safe returns.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#f6f7f8",
-  "theme_color": "#171717",
+  "theme_color": "#f6f7f8",
   "icons": [
     {
       "src": "/favicon.svg",

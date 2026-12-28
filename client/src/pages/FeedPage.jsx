@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Loader2, Plus } from 'lucide-react';
 import { itemsApi, statsApi } from '../lib/api.js';
 import { getZoneLabel } from '../lib/campusZones.js';
 import { FilterBar } from '../components/FilterBar.jsx';
@@ -23,6 +23,9 @@ export function FeedPage() {
   });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [statsError, setStatsError] = useState(false);
+  const [serverWaking, setServerWaking] = useState(false);
+  const [reloadTick, setReloadTick] = useState(0);
   const [showVisualSearch, setShowVisualSearch] = useState(false);
 
   const rawType = searchParams.get('type');
@@ -72,7 +75,16 @@ export function FeedPage() {
   }, []);
 
   useEffect(() => {
+    function handleServerStatus(event) {
+      setServerWaking(Boolean(event?.detail?.waking));
+    }
+    window.addEventListener('findit:server-status', handleServerStatus);
+    return () => window.removeEventListener('findit:server-status', handleServerStatus);
+  }, []);
+
+  useEffect(() => {
     const controller = new AbortController();
+    setStatsError(false);
     statsApi
       .public(controller.signal)
       .then((data) => {
@@ -80,11 +92,12 @@ export function FeedPage() {
           setStats(data);
         }
       })
-      .catch(() => {
-        // Non-critical stats strip
+      .catch((err) => {
+        if (err?.name === 'AbortError') return;
+        setStatsError(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [reloadTick]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -112,7 +125,7 @@ export function FeedPage() {
       })
       .catch((err) => {
         if (err?.name === 'AbortError') return;
-        setError(err?.message || 'Unable to load campus items right now.');
+        setError(err?.message || 'Unable to load items right now.');
       })
       .finally(() => {
         if (!controller.signal.aborted) {
@@ -121,7 +134,7 @@ export function FeedPage() {
       });
 
     return () => controller.abort();
-  }, [type, category, zoneId, status, q, page]);
+  }, [type, category, zoneId, status, q, page, reloadTick]);
 
   const returnedCount = stats ? (stats.returnedCount ?? stats.resolvedCount ?? 0) : null;
   const openCount = stats ? (stats.openCount ?? 0) : null;
@@ -140,22 +153,22 @@ export function FeedPage() {
     {
       label: 'Total Reports',
       value: totalReports ?? '—',
-      caption: 'All campus reports',
+      caption: statsError && !stats ? 'Unavailable' : 'All reports',
     },
     {
       label: 'Items Returned',
       value: returnedCount ?? '—',
-      caption: recoveryCaption,
+      caption: statsError && !stats ? 'Unavailable' : recoveryCaption,
     },
     {
       label: 'Open Reports',
       value: openCount ?? '—',
-      caption: 'Active on feed',
+      caption: statsError && !stats ? 'Unavailable' : 'Active on feed',
     },
     {
       label: 'Active AI Matches',
       value: activeMatchesCount ?? '—',
-      caption: 'Suggested by AI',
+      caption: statsError && !stats ? 'Unavailable' : 'Suggested by AI',
     },
   ];
 
@@ -164,7 +177,7 @@ export function FeedPage() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-neutral-900">
-            Campus lost and found
+            Community lost and found
           </h1>
           <p className="text-sm text-neutral-600 mt-1 text-pretty">
             AI-matched reports with privacy-gated verification. Contact details stay hidden until
@@ -181,7 +194,7 @@ export function FeedPage() {
       </div>
 
       <section
-        aria-label="Campus impact stats"
+        aria-label="Community stats"
         className="grid grid-cols-2 lg:grid-cols-4 gap-3"
       >
         {kpiCards.map((kpi) => (
@@ -211,18 +224,36 @@ export function FeedPage() {
       </section>
 
       <section aria-label="Item listings">
+        {serverWaking && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="mb-4 flex items-center gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+          >
+            <Loader2 className="w-4 h-4 shrink-0 animate-spin text-amber-700" aria-hidden="true" />
+            <span>Server is waking up — hang tight, this can take a moment...</span>
+          </div>
+        )}
+
         {error && (
           <div
             role="alert"
-            className="mb-6 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            className="mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
           >
-            {error}
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setReloadTick((n) => n + 1)}
+              className="self-start sm:self-auto shrink-0 rounded-xl border border-rose-300 bg-white px-3.5 py-1.5 text-xs font-semibold text-rose-800 hover:bg-rose-100 transition-colors"
+            >
+              Try again
+            </button>
           </div>
         )}
 
         {loading ? (
           <div
-            aria-label="Loading campus items"
+            aria-label="Loading items"
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5"
           >
             {Array.from({ length: 6 }).map((_, idx) => (
@@ -253,8 +284,8 @@ export function FeedPage() {
               No matching items found
             </h2>
             <p className="mt-2 text-sm text-neutral-600 max-w-md mx-auto">
-              Try clearing your filters or post a new lost or found report so others on campus can
-              help.
+              Try clearing your filters or post a new lost or found report so others in the
+              community can help.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               {(q || category || zoneId || status !== 'open') && (
